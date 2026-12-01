@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Testing - uapi 4.0.1 docs</title>
+<title>Testing - uapi 4.1.0 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.0.1 / Testing</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.0 / Testing</p>
   </div>
 </header>
 
@@ -175,8 +175,8 @@ fixtures
 of its module. A value just past the keyword must be refused in every case, with
 the keyword's own code in at least one of them, and the value at it must pass in
 at least one case. A <code>pattern</code> has no value at it, because none can be derived
-from a regex: it is probed with the values among <code>x</code>, <code>0</code>, the empty string, a
-newline, a space, <code>#</code>, <code>[</code> and a backslash that the regex itself refuses, and
+from a regex: it is probed with the values among <code>x</code>, <code>x.</code>, <code>0</code>, the empty
+string, a newline, a space, <code>#</code>, <code>[</code> and a backslash that the regex refuses, and
 the module's own tests cover the values that it takes. The entries of
 <code>openapi_write_conditional</code> are checked the same way, over the cases that match
 their <code>if</code>. When no case matches, every case is probed with the <code>if</code> applied,
@@ -332,10 +332,10 @@ drops unmodelled options, so a view-level comparison cannot detect the loss;
 that is a curation-completeness question, and layer 8 is what answers it.</p>
 <h2 id="every-gate-ships-with-a-demonstrated-failure">Every gate ships with a demonstrated failure</h2>
 <p><code>make gate-selftest</code> breaks each gate on purpose and asserts it says so.
-Fifty-five probes across fifteen gates: the twelve <code>lint</code> sub-targets,
+Sixty-three probes across fifteen gates: the twelve <code>lint</code> sub-targets,
 <code>openapi-check</code>, <code>coverage</code> and <code>stage</code>, with each distinct rejection shape
-probed separately (twenty-four for <code>lint-openapi-shape</code>, seven for
-<code>lint-doc-refs</code>, six for <code>lint-lock-audit</code>, three each for <code>lint-defaults</code> and
+probed separately (twenty-four for <code>lint-openapi-shape</code>, eleven for
+<code>lint-defaults</code>, seven for <code>lint-doc-refs</code>, six for <code>lint-lock-audit</code>, three for
 <code>lint-conflict-markers</code>, two each for <code>lint-reserved</code> and <code>coverage</code>). It also
 makes one well-formed change that a gate must let through. It deprecates a CRUD
 field with a reason, and <code>lint-openapi-shape</code> must pass.</p>
@@ -485,10 +485,14 @@ dead export is now reported, and all 135 real exports still pass.</p>
 <li><code>lint-defaults</code> (2.2.2+): for every <code>fromUci</code> unconditional default, verifies
   a matching <code>default:</code> annotation in <code>schema_properties</code>; for every
   <code>x-uapi-clear-on-omit</code> flag, verifies the fromUci shape is <code>section.X ??
-  null</code>, <code>as_list_or_null(...)</code>, <code>as_word_list_or_null(...)</code>,
-  <code>values.fw_enum(section.X, ...)</code>, <code>netifd_int(section.X)</code> or
-  <code>netifd_string(section.X)</code>, and the schema type includes <code>"null"</code> or
-  the property carries <code>x-uapi-read-nullable</code>.</li>
+  null</code>, <code>values.config_get(section.X) ?? null</code>, <code>as_list_or_null(...)</code>,
+  <code>as_word_list_or_null(...)</code>, <code>values.fw_enum(section.X, ...)</code>,
+  <code>netifd_int(section.X)</code>, <code>netifd_string(section.X)</code> or <code>as_int(section.X)</code>,
+  and the schema type includes <code>"null"</code> or the property carries
+  <code>x-uapi-read-nullable</code>. It also fails when a resource with a flagged field is
+  missing from the set in <code>docs/adding-a-resource.md</code>, or when its row in
+  <code>docs/resources.md</code> does not say that fields carry the flag, and on the
+  reverse of each.</li>
 <li><code>lint-response-nullability</code> (3.0.0+): calls each resource's <code>fromUci</code> on a
   bare section, and once per value of a Request <code>proto</code> enum, and fails when a
   field that comes back null is not null-permitted in the Response schema.</li>
@@ -687,8 +691,8 @@ gap.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/testing.md</code> at tag <code>v4.0.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.0.1/docs/testing.md">repository</a>, never here.
+      Rendered from <code>docs/testing.md</code> at tag <code>v4.1.0</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/testing.md">repository</a>, never here.
     </p>
   </div>
 </footer>

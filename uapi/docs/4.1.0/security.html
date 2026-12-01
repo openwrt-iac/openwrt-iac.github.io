@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>uapi security model - uapi 4.0.1 docs</title>
+<title>uapi security model - uapi 4.1.0 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.0.1 / uapi security model</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.0 / uapi security model</p>
   </div>
 </header>
 
@@ -354,6 +354,17 @@ has the format.</p>
 human-readable English and may name specific failing fields (<code>"src_zone is
 required"</code>) - never sensitive values.</p>
 <p>Specifically NOT logged:
+- The output of a daemon or of a command that a failed reload or restore
+  quotes. It can quote any value of the config, a write-only key among them,
+  so it reaches only the client that sent the write, in <code>reload_error</code>,
+  <code>restore_error</code> or the message of <code>recover_failed</code>. The
+  <code>uapi-reload-failure</code> and <code>uapi-dnsmasq-recovery</code> lines, and <code>recent_errors</code>
+  of <code>/uapi/diagnostics</code>, keep only the text that uapi writes.
+- The output of apk, which quotes what the scripts of a package print, and the
+  message of an error of the interpreter, which can quote the value that it
+  failed on. The <code>uapi-pkg-failure</code> line keeps the action, the name and the
+  exit code. The <code>uapi-internal</code> line keeps the message of an error that uapi
+  raises with its own text, and only the type and the place of any other.
 - Cleartext token values.
 - Cleartext passwords (the <code>system/password</code> endpoint audit-logs the user
   name and request id, never the password).
@@ -372,8 +383,8 @@ are recorded choices rather than defects.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/security.md</code> at tag <code>v4.0.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.0.1/docs/security.md">repository</a>, never here.
+      Rendered from <code>docs/security.md</code> at tag <code>v4.1.0</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/security.md">repository</a>, never here.
     </p>
   </div>
 </footer>

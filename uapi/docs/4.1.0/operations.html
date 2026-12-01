@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Operations - uapi 4.0.1 docs</title>
+<title>Operations - uapi 4.1.0 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.0.1 / Operations</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.0 / Operations</p>
   </div>
 </header>
 
@@ -54,9 +54,12 @@ for an operator:</p>
   does start again one that crashed too often. At boot, unbound starts 3 s
   after the last interface event, and a write before that leaves it alone.</li>
 <li><strong>unbound is watched for 2 s.</strong> When unbound runs, a write that reloads it
-  answers <code>500 reload_failed_restored</code> when an instance stops in the 2 s after
-  the reload. Its <code>reload_error</code> reads, for example, <code>unbound stopped after the
-  reload, with exit code 1</code>. A daemon that stops later still answers 2xx. While
+  answers <code>500 reload_failed_restored</code> when an instance stops with an error in
+  the 2 s after the reload. Its <code>reload_error</code> reads, for example, <code>unbound
+  stopped after the reload, with exit code 1</code>. A daemon that stops later still
+  answers 2xx. When procd restarts unbound and it does not run again in the
+  2 s, the write keeps its commit and answers <code>X-Reload-Status: unverified</code>.
+  While
   <code>/etc/init.d/unbound</code> exists, a <code>dhcp</code> or <code>system</code> write takes the lock of
   <code>unbound</code>. So such a write answers <code>423 locked</code> while a write to unbound, or
   another of these writes, runs.</li>
@@ -258,6 +261,25 @@ in-memory ring quickly.</p>
 <li><code>path</code>: uhttpd's <code>PATH_INFO</code>, so the <code>/api/v4</code> mount prefix is already
   stripped. A client's <code>POST /api/v4/firewall/rules</code> logs as <code>/firewall/rules</code>.</li>
 </ul>
+<p>A <code>reload_failed_restored</code> or a <code>reload_failed_unrecovered</code> also logs a
+<code>uapi-reload-failure</code> line with the request id, the code, and the <code>reload_error</code>
+and <code>restore_error</code> of the envelope as JSON strings, or <code>null</code>. Like
+<code>recent_errors</code> of <code>/uapi/diagnostics</code>, the line keeps only the text that uapi
+writes, such as <code>dnsmasq exited with code 1</code> or <code>dnsmasq refuses its config
+main</code>. The output of the daemon or of the command that the envelope quotes
+after it reaches only the client that sent the write, because it can quote any
+value of the config, a write-only key among them. The note of the
+<code>uapi-dnsmasq-recovery</code> line leaves that output out too, and so does the
+<code>uapi-pkg-failure</code> line of a failed apk write.</p>
+<p>An exception that uapi does not catch answers <code>500 internal_error</code> and logs a
+<code>uapi-internal</code> line. For an <code>Error</code>, which uapi raises with its own text, the
+line gives its message. For any other error, it gives the type and the place
+where it was raised, because the message of an error of the interpreter can
+quote the value that it failed on, as in <code>(&lt;value&gt;) is not iterable</code>, and that
+value can be a write-only key. The <code>unreadable</code> and <code>sweep_failed</code> messages of
+<code>/uapi/diagnostics</code>, and the <code>restore_error</code> of a restore that threw, follow the
+same rule. The 500, this line and the ERROR audit line keep the request id that
+the client sent, and the audit line names the token once uapi resolved it.</p>
 <p>A <code>POST /uapi/batch</code> logs one line for the whole request. The id of a
 sub-request, <code>&lt;request_id&gt;.&lt;index&gt;</code>, shows only in the <code>headers</code> of its entry
 in the 207 <code>results</code> and in <code>recent_errors</code> of <code>/uapi/diagnostics</code>.</p>
@@ -267,6 +289,9 @@ uapi[1234]: 01HX1234567890ABCDEFGHJKMN tf-prod AUDIT - POST /firewall/rules 200 
 
 # ERROR (5xx)
 uapi[1234]: 01HX234567890ABCDEFGHJKMNN tf-prod ERROR reload_failed_restored PUT /network/interfaces/wan 500 [3120ms]
+
+# The cause of a failed reload, before its ERROR line
+uapi[1234]: uapi-reload-failure 01HX234567890ABCDEFGHJKMNN code=reload_failed_restored reload_error=&quot;network exited with code 1&quot; restore_error=null
 
 # WARN (auth failure)
 uapi[1234]: 01HX34567890ABCDEFGHJKMNNN - WARN unauthorized GET /system 401 [1ms]
@@ -278,7 +303,7 @@ uapi[1234]: 01HX4567890ABCDEFGHJKMNNNN tf-readonly ACCESS - GET /firewall/rules 
 uapi[1234]: uapi-bus call system.info args={}
 
 # Internal error from the top-level exception handler
-uapi[1234]: uapi-internal 01HX567890ABCDEFGHJKMNNNNN: Type error: ...
+uapi[1234]: uapi-internal 01HX567890ABCDEFGHJKMNNNNN: Type error at /usr/share/uapi/lib/handler.uc:263
 
 # Insecure-bypass marker triggered
 uapi[1234]: uapi-insecure-bypass 01HX67890ABCDEFGHJKMNNNNNN GET /system status=200 remote=10.0.2.2
@@ -485,7 +510,8 @@ that a killed request left half done, and the last 20 error envelopes. Scope:
   &quot;recent_errors&quot;: [
     { &quot;ts&quot;: 1780510463, &quot;request_id&quot;: &quot;01HX...&quot;, &quot;code&quot;: &quot;validation_failed&quot;,
       &quot;status&quot;: 422, &quot;method&quot;: &quot;POST&quot;, &quot;path&quot;: &quot;/firewall/rules&quot;,
-      &quot;message&quot;: &quot;Request body failed validation&quot; }
+      &quot;message&quot;: &quot;Request body failed validation&quot;,
+      &quot;reload_error&quot;: null, &quot;restore_error&quot;: null }
   ],
   &quot;request_id&quot;: &quot;01HX...&quot;
 }
@@ -577,7 +603,15 @@ failure simply produces an empty ring rather than a 5xx on the original
 request. The ring caps at 20 entries (oldest dropped first), and keeps the
 first 512 bytes of each message, ending a cut one with <code>...</code>: a 400 for a
 control character in a body names the key before authentication, so an
-unclipped message let any client store a body of any size in RAM.</p>
+unclipped message let any client store a body of any size in RAM. An entry
+also carries <code>reload_error</code> and <code>restore_error</code>, clipped in the same way. They
+are null for a code that has none. For a failed reload or restore, they keep
+the text that uapi writes, and not the output of the daemon or of the command
+that the envelope quotes after it. The same holds for <code>message</code>, as in the
+<code>recover_failed</code> of a stop or a start that failed. That output can quote any
+value of the config, and the ring reaches every token with
+<code>uapi:diagnostics:ro</code>, while the envelope reaches only the client that sent the
+request.</p>
 <p><code>lock_state</code> reports which uapi lock files exist under <code>/var/lock</code>, not
 which locks are held right now: <code>flock</code> is released when the fd closes
 and the file itself is never unlinked, so an entry means that package
@@ -817,8 +851,8 @@ still allow an offline brute-force on weak inputs; in practice the bearers are
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/operations.md</code> at tag <code>v4.0.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.0.1/docs/operations.md">repository</a>, never here.
+      Rendered from <code>docs/operations.md</code> at tag <code>v4.1.0</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/operations.md">repository</a>, never here.
     </p>
   </div>
 </footer>

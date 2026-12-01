@@ -27,7 +27,7 @@
     <h2>Three steps</h2>
     <div class="version-picker">
   <label for="uapi-version">Version to install</label>
-  <select id="uapi-version"><option value="4.0.1" selected>4.0.1 (current)</option><option value="3.5.0">3.5.0 (also in the feed)</option><option value="2.5.1">2.5.1</option><option value="1.2.1">1.2.1</option></select>
+  <select id="uapi-version"><option value="4.1.0" selected>4.1.0 (current)</option><option value="3.5.0">3.5.0 (also in the feed)</option><option value="2.5.1">2.5.1</option><option value="1.2.1">1.2.1</option></select>
 </div>
 <script>
   document.getElementById("uapi-version").addEventListener("change", function (e) {
@@ -37,7 +37,7 @@
   });
 </script>
 
-    <div class="version-steps" data-version="4.0.1">
+    <div class="version-steps" data-version="4.1.0">
     <ol>
       <li>
         <strong>Trust the feed signing key</strong>
@@ -62,7 +62,7 @@ apk update</code></pre>
       (currently uapi and unbound-uci-ext). Subsequent
       <code>apk add &lt;package&gt;</code> calls find them without further
       setup. Pin this exact build with
-      <code>apk add uapi=4.0.1-r1</code>.
+      <code>apk add uapi=4.1.0-r1</code>.
     </p>
     </div>
     <div class="version-steps" data-version="3.5.0" hidden>
@@ -84,11 +84,11 @@ apk update</code></pre>
     </li>
   </ol>
   <p class="micro">
-    The feed serves this release beside 4.0.1, for routers that 4.0.1 does not
+    The feed serves this release beside 4.1.0, for routers that 4.1.0 does not
     support. apk does not fall back to it on its own, so the version constraint picks it. The
     constraint stays in <code>/etc/apk/world</code>, and <code>apk upgrade</code> then keeps
     this major. A router that already runs it from the feed needs the same command once, or
-    <code>apk upgrade</code> fails on 4.0.1. It serves its API under
+    <code>apk upgrade</code> fails on 4.1.0. It serves its API under
     <code>/api/v3</code>, not <code>/api/v4</code>.
   </p>
 </div>

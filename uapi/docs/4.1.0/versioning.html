@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>API versioning policy - uapi 4.0.1 docs</title>
+<title>API versioning policy - uapi 4.1.0 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.0.1 / API versioning policy</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.0 / API versioning policy</p>
   </div>
 </header>
 
@@ -94,6 +94,10 @@ rest.</p>
   what a client must send or retry, and it keeps its meaning for the whole
   major. A client can pass each of them on as it is, with no release of its
   own (<code>docs/errors.md</code>, "Response headers").</li>
+<li>New extension fields of the error envelope, which are its top-level fields
+  other than <code>code</code>, <code>message</code>, <code>request_id</code> and <code>errors</code>. Each one keeps its
+  meaning for the whole major, and a client can show each of them as it is,
+  with no release of its own (<code>docs/errors.md</code>, "Envelope").</li>
 <li>Field rename with both old and new accepted during a deprecation window: the
   old marked <code>deprecated: true</code> in <code>build/openapi.json</code>, an entry added to
   <code>docs/deprecations.md</code>, and the actual removal scheduled for the next major.
@@ -360,8 +364,8 @@ outside the lint.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/versioning.md</code> at tag <code>v4.0.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.0.1/docs/versioning.md">repository</a>, never here.
+      Rendered from <code>docs/versioning.md</code> at tag <code>v4.1.0</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/versioning.md">repository</a>, never here.
     </p>
   </div>
 </footer>

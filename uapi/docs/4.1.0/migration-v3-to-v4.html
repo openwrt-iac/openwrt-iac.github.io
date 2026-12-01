@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Migration v3 to v4 - uapi 4.0.1 docs</title>
+<title>Migration v3 to v4 - uapi 4.1.0 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.0.1 / Migration v3 to v4</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.0 / Migration v3 to v4</p>
   </div>
 </header>
 
@@ -31,8 +31,9 @@ netifd that carries <code>e97e36f</code> (committed 2026-07-17), which takes
 <code>disabled 'true'</code> on an interface. OpenWrt 25.12 does not carry it, and 4.x
 does not support 25.12. The 4.x package depends on a netifd that 25.12 does not
 have, so apk does not install 4.x on a 25.12 router, and such a router stays on
-3.5.0. To move to 4.x, move the router to OpenWrt main or to that release first,
-then install 4.x.</p>
+3.5.0. Pin it there with <code>apk add 'uapi&lt;4'</code>, or <code>apk upgrade</code> fails while the
+feed serves 4.x (<code>docs/installation.md</code>). To move to 4.x, move the router to
+OpenWrt main or to that release first, then install 4.x.</p>
 <p>Some sections below say what uapi does on 25.12, where netifd sets up a
 wireguard interface with <code>wireguard.sh</code>. They compare with 3.x on 25.12, or
 describe code that 4.x still holds. They do not mean that 4.x supports 25.12.</p>
@@ -1013,8 +1014,8 @@ does, gets the 422. Remove <code>main</code> from its state instead.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/migration-v3-to-v4.md</code> at tag <code>v4.0.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.0.1/docs/migration-v3-to-v4.md">repository</a>, never here.
+      Rendered from <code>docs/migration-v3-to-v4.md</code> at tag <code>v4.1.0</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/migration-v3-to-v4.md">repository</a>, never here.
     </p>
   </div>
 </footer>

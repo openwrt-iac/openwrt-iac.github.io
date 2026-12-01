@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Non-uci state: what uapi covers and what it doesn&#x27;t - uapi 4.0.1 docs</title>
+<title>Non-uci state: what uapi covers and what it doesn&#x27;t - uapi 4.1.0 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.0.1 / Non-uci state: what uapi covers and what it doesn&#x27;t</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.0 / Non-uci state: what uapi covers and what it doesn&#x27;t</p>
   </div>
 </header>
 
@@ -156,11 +156,12 @@ read-only collection, and a writable one puts it in its item view.</p>
   Names starting with <code>-</code> or <code>.</code> are rejected to prevent apk-flag injection
   (<code>--allow-untrusted</code>, <code>--repository=...</code>); the shell-out also uses <code>apk add --
   &lt;name&gt;</code> as a defense-in-depth separator.</li>
-<li><strong>Audit.</strong> On failure, the full apk stderr is logged to syslog under the
-  request id (<code>uapi-pkg-failure &lt;request_id&gt; action=install name="..." exit=&lt;n&gt;
-  output="..."</code>). The HTTP response carries only a generic "apk add failed (exit
-  N); see syslog <request_id>" message, so feed URLs with embedded credentials
-  don't leak into client logs.</li>
+<li><strong>Audit.</strong> On failure, the <code>internal_error</code> carries the message <code>apk add
+  failed (exit N)</code> and the output of apk in <code>command_output</code>. Syslog gets only
+  the action, the name and the exit code (<code>uapi-pkg-failure &lt;request_id&gt;
+  action=install name=... exit=&lt;n&gt;</code>). The output holds what the scripts of a
+  package print, which can be any value, and syslog can go off-box. A token
+  that can install a package already has root, so its client can read it.</li>
 <li><strong>Why not uci.</strong> apk's installed-package set is a runtime database
   (<code>/var/lib/apk/...</code>), not a uci config. The right place to drive it is apk
   itself.</li>
@@ -173,8 +174,11 @@ read-only collection, and a writable one puts it in its item view.</p>
 <li><strong>Reload.</strong> None; <code>apk update</code> IS the reload. It runs under the time bound of
   <code>packages/installed</code>, and the feed file stays written when it fails. A
   create reports the result in <code>update_status</code>: <code>ok</code>, <code>apk update failed (exit
-  N); see syslog &lt;request_id&gt;</code>, or <code>apk update did not finish within N s and was
-  killed; see syslog &lt;request_id&gt;</code>. A remove answers 204 whatever <code>apk update</code>
+  N)</code>, or <code>apk update did not finish within N s and was killed</code>. When it is not
+  <code>ok</code>, <code>update_output</code> holds the lines that apk printed and that name no URL
+  or only the new feed, and syslog gets only the exit code. apk prints the URL
+  of every feed, with a token in its path or query, and a feed read gives only
+  the first line of a feed file. A remove answers 204 whatever <code>apk update</code>
   returns.</li>
 <li><strong>Validation.</strong> Feed name must match <code>^[A-Za-z0-9_][A-Za-z0-9_.-]*$</code> (no
   leading dot, no leading dash). URL must be <code>http://</code> or <code>https://</code>. <code>file://</code>
@@ -439,8 +443,8 @@ needs to ship together with:</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/non-uci-state.md</code> at tag <code>v4.0.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.0.1/docs/non-uci-state.md">repository</a>, never here.
+      Rendered from <code>docs/non-uci-state.md</code> at tag <code>v4.1.0</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/non-uci-state.md">repository</a>, never here.
     </p>
   </div>
 </footer>

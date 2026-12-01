@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Installation - uapi 4.0.1 docs</title>
+<title>Installation - uapi 4.1.0 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.0.1 / Installation</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.0 / Installation</p>
   </div>
 </header>
 
@@ -25,14 +25,17 @@ uapi 4.x needs a netifd that carries <code>e97e36f</code>, and the package says 
 the dependency <code>netifd&gt;=2026.07.17</code> (the date of that commit). OpenWrt 25.12
 ships <code>netifd-2026.02.26~cbb83a18-r2</code>, so apk does not install 4.x there:</p>
 <ul>
-<li><code>apk add</code> of a 4.x APK prints <code>ERROR: unable to select packages:
-  netifd-2026.02.26~cbb83a18-r2: breaks: uapi-&lt;version&gt;-r1[netifd&gt;=2026.07.17]</code>
-  and changes nothing.</li>
-<li>A 25.12 router that runs 3.x from the project feed keeps 3.x on
-  <code>apk upgrade</code> and prints nothing about it. <code>apk list --upgradable</code> still
-  shows 4.x.</li>
-<li>A new 25.12 router cannot <code>apk add uapi</code> once the feed serves only 4.x. It
-  installs the 3.5.0 APK from the GitHub Release of v3.5.0.</li>
+<li><code>apk add</code> of a 4.x APK, and <code>apk add uapi</code> from the feed, print
+  <code>ERROR: unable to select packages: netifd-2026.02.26~cbb83a18-r2: breaks:
+  uapi-&lt;version&gt;-r1[netifd&gt;=2026.07.17]</code> and change nothing. The feed also
+  serves 3.5.0, but apk-tools 3.0.5, the apk of 25.12, does not fall back to an
+  older version on its own.</li>
+<li>On 25.12, install with <code>apk add 'uapi&lt;4'</code>. The constraint picks 3.5.0 from
+  the feed and stays in <code>/etc/apk/world</code>, so <code>apk upgrade</code> keeps 3.x.</li>
+<li>A 25.12 router that runs 3.x from the feed, with plain <code>uapi</code> in
+  <code>/etc/apk/world</code>, fails <code>apk upgrade</code> as a whole with the same error and
+  upgrades no package. Run <code>apk add 'uapi&lt;4'</code> once. It installs nothing and
+  only writes the constraint.</li>
 </ul>
 <p><code>docs/migration-v3-to-v4.md</code> says how to move such a router to 4.x.
 Pulled-in dependencies are all in OpenWrt's <code>base</code> feed: <code>uhttpd</code>,
@@ -207,8 +210,8 @@ installed <code>/lib/upgrade/keep.d/uapi</code> names the store as well. To wipe
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/installation.md</code> at tag <code>v4.0.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.0.1/docs/installation.md">repository</a>, never here.
+      Rendered from <code>docs/installation.md</code> at tag <code>v4.1.0</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/installation.md">repository</a>, never here.
     </p>
   </div>
 </footer>

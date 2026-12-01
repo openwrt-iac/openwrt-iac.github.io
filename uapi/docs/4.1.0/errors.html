@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Errors - uapi 4.0.1 docs</title>
+<title>Errors - uapi 4.1.0 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.0.1 / Errors</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.0 / Errors</p>
   </div>
 </header>
 
@@ -50,6 +50,17 @@ Errors always carry the envelope below.</p>
   newline or a carriage return answers <code>400 bad_request</code> under a ULID.</li>
 <li><code>errors[]</code> is only present for <code>422 validation_failed</code>. <strong>All</strong> field errors
   are reported together so the client can fix everything in one round trip.</li>
+<li>Each other top-level field is an extension field of a code: <code>reload_error</code>
+  and <code>restore_error</code> (<code>reload_failed_restored</code>, <code>reload_failed_unrecovered</code>),
+  <code>service</code> and <code>stopped</code> (<code>recover_failed</code>), <code>command_output</code>
+  (<code>internal_error</code>), and <code>aborted_at_index</code>, <code>error</code> and <code>reverted</code>
+  (<code>batch_partial_failure</code>). A minor release can add an extension field. Each
+  one keeps its meaning for the whole major, and a client can show each of them
+  as it is, with no release of its own. <code>reload_error</code>, <code>restore_error</code> and
+  <code>command_output</code> can quote the output of a command, which is not the text of
+  uapi: it can quote any value of the config, a write-only key among them, and
+  what a package script prints. A client must not copy them into a log that
+  others read.</li>
 </ul>
 <h2 id="top-level-codes">Top-level codes</h2>
 <table>
@@ -202,6 +213,23 @@ an extension field:</p>
 </code></pre>
 <p>A daemon that uapi watches and that stops after the reload reads, for example,
 <code>unbound stopped after the reload, with exit code 1</code>.</p>
+<p>The output of the daemon or of the command, here <code>netifd: interface 'wan' has
+invalid proto</code>, can quote any value of the config, so only the envelope has
+it. <code>recent_errors</code> of <code>/uapi/diagnostics</code> and the <code>uapi-reload-failure</code> syslog
+line keep the text that uapi writes before it, here <code>network exited with code
+1</code>, and do the same for <code>restore_error</code> and the message of <code>recover_failed</code>.</p>
+<p>When a command that uapi runs fails, today <code>apk add</code> or <code>apk del</code>, the
+<code>internal_error</code> carries its output in <code>command_output</code>, and the message keeps
+only the text of uapi, such as <code>apk add failed (exit 1)</code>. Neither syslog nor
+<code>recent_errors</code> gets it.</p>
+<p>uapi reads only the end of an output that fits in 4096 bytes, because a command
+prints its cause last and a package script can print without bound. When the
+command printed more, the text starts with a line <code>...</code> and then at the start of
+a line. A last line longer than 4096 bytes keeps its end, except in
+<code>update_output</code>, which keeps whole lines only. This holds for <code>command_output</code>,
+<code>update_output</code>, the output of an init script in <code>reload_error</code> and
+<code>restore_error</code>, and the output of <code>dnsmasq --test</code>, whose refusal quotes the
+last line, where dnsmasq prints the error that it stops on.</p>
 <p>The unrecovered case adds <code>restore_error</code> as well. A restore whose reload had
 not ended when uapi
 stopped waiting reads <code>reload during restore did not finish: firewall reload was
@@ -490,8 +518,8 @@ possibly restore) and is typically well under a second.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/errors.md</code> at tag <code>v4.0.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.0.1/docs/errors.md">repository</a>, never here.
+      Rendered from <code>docs/errors.md</code> at tag <code>v4.1.0</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/errors.md">repository</a>, never here.
     </p>
   </div>
 </footer>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>uapi architecture - uapi 4.0.1 docs</title>
+<title>uapi architecture - uapi 4.1.0 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.0.1 / uapi architecture</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.0 / uapi architecture</p>
   </div>
 </header>
 
@@ -309,8 +309,14 @@ without uci state change.</p>
    <code>unbound-uci-ext</code>, the write then watches the procd
    instances of the daemon that ran before it. It polls <code>service list</code>
    every 100 ms for 2 s, and an instance that procd reports as not running
-   counts as a failed reload. An instance that <code>service list</code> does not show
-   is being restarted, and does not count. The restore runs the same check.
+   counts as a failed reload, unless its exit code is 0: procd of OpenWrt main
+   shows an instance that it restarts that way until the cgroup of the old
+   process drains, and unbound exits 1 on a config that it refuses. Such an
+   instance must run again before the 2 s end, because procd does not try again
+   when its fork fails. Else the write keeps its commit and answers
+   <code>X-Reload-Status: unverified</code>. An instance that procd restarts when the write
+   starts is watched too. An instance that <code>service list</code> does not show is
+   being restarted, and does not count. The restore runs the same check.
    A reload of <code>dnsmasq</code> by a write that commits <code>dhcp</code> is judged by its
    config instead, because the
    <code>reload_service()</code> of dnsmasq.init sends SIGHUP right after procd restarts
@@ -1008,8 +1014,8 @@ before the read.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/architecture.md</code> at tag <code>v4.0.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.0.1/docs/architecture.md">repository</a>, never here.
+      Rendered from <code>docs/architecture.md</code> at tag <code>v4.1.0</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/architecture.md">repository</a>, never here.
     </p>
   </div>
 </footer>

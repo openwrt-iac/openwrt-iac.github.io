@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>uapi release process - uapi 4.0.1 docs</title>
+<title>uapi release process - uapi 4.1.0 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.0.1 / uapi release process</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.0 / uapi release process</p>
   </div>
 </header>
 
@@ -37,7 +37,9 @@ no job of the 4.x line uses a 25.12 SDK or image. The <code>v3</code> branch kee
 <code>ci.yml</code>, which builds and tests 3.x on 25.12. The apk feed itself is rebuilt by
 <code>openwrt-iac/openwrt-iac.github.io</code>'s <code>publish.yml</code> workflow, which
 pulls the asset of the Release that GitHub marks Latest from each source
-repo listed in its <code>feed.yml</code>. uapi no longer owns a gh-pages feed of its own.</p>
+repo listed in its <code>feed.yml</code>, and of each tag that <code>feed.yml</code> lists in
+<code>extra_tags</code>, such as v3.5.0 for OpenWrt 25.12. uapi no longer owns a gh-pages
+feed of its own.</p>
 <p>The <code>verify-arch-build</code> matrix job cross-compiles against the SDKs for
 <code>aarch64_generic</code>, <code>arm_cortex-a7</code>, and <code>mips_24kc</code> on tag push. It does
 not prove arch-neutrality, despite what this said until 2.5.0: it
@@ -54,7 +56,8 @@ resolves each SDK from the <code>sha256sums</code> of its target.</p>
 the snapshot SDKs against a candidate without tagging:</p>
 <pre><code>gh workflow run ci.yml --ref main
 </code></pre>
-<p>Use <code>--ref v3</code> before a 3.x release. This fires the
+<p>Use <code>--ref v3</code> before a 3.x release, and the name of a maintenance line
+before one of its patches. This fires the
 <code>unit + lint + integration + package + verify-arch-build</code>
 chain of a tag push, minus <code>release-apk</code>, which publishes, and minus the
 signature check of <code>package</code>, which runs only on a tag ref.
@@ -102,48 +105,142 @@ nearly rode along with the bug fix it belonged to.</p>
 <p>Record the outcome even when it is empty. "Swept, nothing eligible" is worth
 saying, because the next reader cannot tell a sweep that found nothing from a
 sweep that never happened.</p>
-<h2 id="major-preparation-branch">Major preparation branch</h2>
-<p>A major's breaking work lands on a preparation branch cut from <code>main</code> (<code>v4</code>
-for 4.x), not on <code>main</code> itself. Breaking-change PRs target the preparation
-branch. Additive and internal PRs keep targeting <code>main</code> and can ship in
-minors while the major is in flight.</p>
+<h2 id="release-lines-and-calendar">Release lines and calendar</h2>
+<p>Three kinds of branch carry the releases of 4.x and later:</p>
 <ul>
-<li>The preparation branch carries the same required checks as <code>main</code>: <code>unit</code>,
-  <code>lint</code>, <code>integration</code>, <code>entry</code> and <code>package</code>, with the branch up to date
-  before the merge (strict). Create the ruleset when the branch is created,
-  by copying the <code>main</code> ruleset and setting its name to
-  <code>&lt;branch&gt;: required checks</code> and its <code>conditions.ref_name.include</code> to
-  <code>["refs/heads/&lt;branch&gt;"]</code>. Every future major preparation branch gets the
-  same ruleset. The two rulesets differ in one thing: the <code>main</code> ruleset has
-  no bypass actor, so nobody can bypass it, and the preparation branch
-  ruleset lets the repository admin role bypass it (<code>actor_type:
-  "RepositoryRole"</code>, <code>actor_id: 5</code>, <code>bypass_mode: "always"</code>). The checks stay
-  required on pull requests to the branch, and an admin can push the branch
-  directly for the rebases below (without the bypass, a ruleset on a branch
-  rejects direct pushes).</li>
-<li>Rebase the preparation branch onto <code>main</code> after every merge into <code>main</code>,
-  so breaking PRs start from a current base and conflicts stay small.</li>
-<li>Until the release, the preparation branch still serves the current API
-  prefix. The mount move is the last commit before the tag.</li>
-<li>At release time: cut the maintenance branch of the old major from <code>main</code>
-  (<code>v3</code> for 3.x), with a copy of the <code>main</code> ruleset that has no bypass actor.
-  Rebase the preparation branch onto <code>main</code> one last time, merge it into
-  <code>main</code>, delete it and its ruleset, then run the release flow below. From then,
-  a fix of the old major lands on its maintenance branch by PR, and is carried
-  to <code>main</code> when it applies there. The old major's releases are tagged on its
-  maintenance branch. After such a tag, copy the new section of its
-  <code>CHANGELOG.md</code> into the one of <code>main</code>, and take out of the <code>[Unreleased]</code>
-  of <code>main</code> each entry that the section carries, so the released sections of
-  both branches carry the same entries. A carried entry keeps the number of
-  its <code>main</code> PR at its end (see Changelog below).</li>
+<li><strong><code>main</code> carries the latest minor and its patches.</strong> A PR targets <code>main</code>
+  when a patch can carry it: a bug fix or a security fix with no surface
+  change, docs, tests, or CI that changes no artifact. A patch is tagged on
+  <code>main</code> when a fix must ship, with no calendar.</li>
+<li><strong><code>next</code> prepares the next release.</strong> A PR targets <code>next</code> when a patch
+  cannot carry it: an addition to the wire surface, any other change that
+  <code>docs/versioning.md</code> puts in a minor, or a refactor. So <code>main</code> can take a
+  patch at any time. The next release from <code>next</code> is a minor, or a major
+  when the preparation branch of the major merged into it (see A major).</li>
+<li><strong>A maintenance line, <code>release/&lt;major&gt;.&lt;minor&gt;.x</code>, carries the patches of
+  a minor that a release of OpenWrt ships, or of the last minor of the
+  previous major.</strong> See the sections below.</li>
 </ul>
-<p><code>v4</code> went through this on 2026-11-21: <code>main</code> carries 4.x, and <code>v3</code> carries 3.x
-from 3.5.0 on.</p>
+<p>The breaking changes of the next major wait on its preparation branch (see A
+major).</p>
+<p>When a security fix needs a new field, the fix goes to <code>main</code> without the
+field if it can, and the field goes to <code>next</code>. If the fix cannot work without
+the field, both ship from <code>main</code> as a minor out of the calendar, with the
+checks of a minor (see Calendar). Then rebase <code>next</code> onto <code>main</code>, and the next
+minor of the calendar takes the number after it.</p>
+<p><code>next</code> has the same required checks as <code>main</code>. Its ruleset is a copy of the
+one of <code>main</code>, named <code>next: required checks</code>, with the repository admin role
+as bypass actor (<code>actor_type: "RepositoryRole"</code>, <code>actor_id: 5</code>,
+<code>bypass_mode: "always"</code>). The checks stay required on pull requests to
+<code>next</code>, and an admin can push the rebases. Without the bypass, a ruleset on
+a branch rejects direct pushes.</p>
+<p>After each merge into <code>main</code>, rebase <code>next</code> onto <code>main</code>, then rebase each open
+PR on <code>next</code> onto it. <code>CHANGELOG.md</code> is where the conflicts come: the entries
+of a patch stay in its section, and the entries of <code>next</code> stay under
+<code>## [Unreleased]</code>. Git can also move an entry of <code>next</code> into the section of a
+new patch with no conflict, when the entry sits below the place where that
+section starts. So after the rebase, check that each entry of <code>next</code> is still
+under <code>## [Unreleased]</code>. For <code>next</code>, <code>scripts/changelog-missing.sh</code> counts
+only the entries of that section.</p>
+<h3 id="calendar">Calendar</h3>
+<p>A minor ships once a month, on the first Monday, from <code>next</code>. If no PR merged
+into <code>next</code> since the last minor, that month has no minor. The calendar
+started with 4.1.0. A major takes the place of the minor of its month.</p>
+<p>On the Thursday before, cut the release branch from <code>next</code> and open the
+release PR. PRs on <code>next</code> wait for the tag. Before the tag:</p>
+<ol>
+<li>Install the APK of the release PR on a test box, and try each change of
+   the section there.</li>
+<li>The maintainers of the Terraform provider and uapi-mcp run their checks
+   against that APK.</li>
+<li>Review the series of PRs since the last minor, and the whole diff of the
+   release PR against <code>main</code>. A conflict that a rebase of <code>next</code> resolved
+   reaches <code>main</code> through no other PR.</li>
+</ol>
+<h3 id="a-minor-or-a-major-from-next">A minor or a major from <code>next</code></h3>
+<ol>
+<li>Rebase <code>next</code> onto <code>main</code>.</li>
+<li>Cut <code>release/v&lt;version&gt;</code> from <code>next</code>, and follow the release flow below.
+   The release PR targets <code>main</code>. Its rebase merge puts the commits of <code>next</code>
+   and the release commit on <code>main</code>.</li>
+<li>After the merge, rebase <code>next</code> onto <code>main</code>, as after any merge into
+   <code>main</code>. The rebase merge gave the commits new hashes, and git skips them
+   because their patches are already on <code>main</code>. Do not reset <code>next</code> to
+   <code>main</code>: a reset drops a PR that merged into <code>next</code> after the cut.</li>
+</ol>
+<h3 id="the-maintenance-line-of-a-minor-that-openwrt-ships">The maintenance line of a minor that OpenWrt ships</h3>
+<p>The <code>openwrt-XX.YY</code> branches of openwrt/packages take only bug and security
+fixes: no new package, and no major upgrade of a package (Release Branches in
+the <code>CONTRIBUTING.md</code> of openwrt/packages). When OpenWrt cuts such a branch,
+the minor that the master branch of openwrt/packages carries stays in that
+release of OpenWrt. Its users never get the next minor, so uapi gives that
+minor its patches while OpenWrt supports the release.</p>
+<ul>
+<li>While that minor is the latest, <code>main</code> carries its patches.</li>
+<li>When the next minor merges into <code>main</code>, cut <code>release/&lt;major&gt;.&lt;minor&gt;.x</code>
+  from the last commit of the old minor on <code>main</code>. That commit is the parent
+  of the first commit that the release PR of the next minor put on <code>main</code>, so
+  the line can also be cut later. Its ruleset is a copy of the one of <code>main</code>,
+  with no bypass actor.</li>
+<li>The first PR on the line makes its <code>ci.yml</code> build and test with the SDK and
+  the image of that release of OpenWrt, in place of OpenWrt main, as the
+  <code>ci.yml</code> of <code>v3</code> does for 25.12. Without it, a patch reaches the OpenWrt
+  branch with no build and no test on that release.</li>
+<li>A fix lands on <code>main</code> first. A second PR carries it to the line when the
+  bug is there too, and its entry follows the rule of a carried change (see
+  Changelog).</li>
+<li>Tag the patches of the line on the line. After each tag, copy its section
+  into the <code>CHANGELOG.md</code> of <code>main</code>. Unlike for <code>v3</code> (below), the entries
+  of <code>main</code> stay under <code>## [Unreleased]</code>: the fix also
+  ships in the next patch of <code>main</code>, and its notes must name it. Then a PR on
+  the <code>openwrt-XX.YY</code> branch of openwrt/packages updates uapi to the patch.</li>
+<li><code>release-apk</code> marks a release Latest only when its version is the highest,
+  so a patch of the line does not take the mark, and the org feed keeps the
+  latest minor. The users of that release of OpenWrt get the patch from the
+  feed of OpenWrt.</li>
+</ul>
+<h2 id="a-major">A major</h2>
+<p>A major ships from <code>next</code>, as a minor does. Until then, its breaking changes
+wait on a preparation branch named after the major (<code>v5</code> for 5.x), so that
+<code>main</code> and <code>next</code> keep shipping patches and minors while the major is in
+flight.</p>
+<ul>
+<li>A breaking PR targets the preparation branch. Additive PRs keep targeting
+  <code>next</code>, and fixes <code>main</code>.</li>
+<li>Cut the preparation branch from <code>main</code>. Its ruleset is a copy of the one of
+  <code>next</code>, named <code>&lt;branch&gt;: required checks</code>, with its
+  <code>conditions.ref_name.include</code> set to <code>["refs/heads/&lt;branch&gt;"]</code>. Its bypass
+  actor lets an admin push the rebases.</li>
+<li>Rebase the preparation branch onto <code>main</code> after every merge into <code>main</code>, so
+  breaking PRs start from a current base and conflicts stay small.</li>
+<li>A removal or a rename needs a deprecation in a release of the current major
+  (<code>CLAUDE.md</code>, API contract). The deprecation targets <code>next</code>, and ships in a
+  minor before the major.</li>
+<li>Until the release, the preparation branch serves the current API prefix.
+  The mount move is its last commit.</li>
+<li>Just before the major, rebase the preparation branch onto <code>next</code>, merge it
+  into <code>next</code> by PR, and delete it and its ruleset. Then cut the release
+  branch from <code>next</code>, as for a minor.</li>
+<li>The last minor of the old major gets the maintenance line of the section
+  above, with the same rules, when a release of OpenWrt ships it or when a
+  security fix must reach it (<code>SECURITY.md</code>, Supported versions). Cut the
+  line from the parent of the first commit that the release PR of the major
+  put on <code>main</code>.</li>
+</ul>
+<h3 id="v3-the-line-of-3x"><code>v3</code>, the line of 3.x</h3>
+<p>4.0.0 shipped from a preparation branch, <code>v4</code>, which merged into <code>main</code> on
+2026-11-21. <code>v3</code> carries 3.x from 3.5.0 on, with the rules of that time. A fix
+of 3.x lands on <code>v3</code> by PR, and goes to <code>main</code> when it applies there. The 3.x
+releases are tagged on <code>v3</code>. After such a tag, copy the new section of its
+<code>CHANGELOG.md</code> into the one of <code>main</code>, and take out of the <code>[Unreleased]</code> of
+<code>main</code> each entry that the section carries, so the released sections of both
+branches carry the same entries. A carried entry keeps the number of its
+<code>main</code> PR at its end (see Changelog below).</p>
 <h2 id="release-flow">Release flow</h2>
 <h3 id="no-release-candidate-while-uapi-has-few-users">No release candidate while uapi has few users</h3>
 <p>uapi cuts no release candidate while it has few declared users. Before a
 major, the maintainers of the downstream clients, the Terraform provider and
-uapi-mcp, review the migration guide and the spec of <code>main</code>. uapi fixes what
+uapi-mcp, review the migration guide and the spec of <code>next</code>. uapi fixes what
 they report before the tag. An RC makes sense again when uapi is in the
 official OpenWrt package feeds and has outside users.</p>
 <p>The RC mechanism stays for that time. The release-apk workflow auto-detects
@@ -164,17 +261,21 @@ install one download the APK from the release page and
 path the maintainer uses to dogfood the RC on the live router.</p>
 <p>Per-release steps (operator does these in order). A 3.x release takes the
 same steps on <code>v3</code>: its PR targets <code>v3</code>, its tag goes on <code>v3</code>, and each step
-that names <code>main</code> names <code>v3</code> for it.</p>
+that names <code>main</code> names <code>v3</code> for it. A patch of a maintenance line takes them
+on its branch the same way.</p>
 <ol>
-<li><strong>Cut a release branch</strong>, <code>release/v&lt;version&gt;</code>. For a major, do the
-   downstream review above first.</li>
+<li><strong>Cut a release branch</strong>, <code>release/v&lt;version&gt;</code>: from <code>main</code> for a patch,
+   and from <code>next</code> for a minor or a major (see Release lines and calendar).
+   For a major, do the downstream review above first.</li>
 <li><strong>Update <code>VERSION</code></strong> to the target value. <strong>Regenerate</strong> the OpenAPI:
    <code>make openapi</code>. Commit.</li>
 <li><strong>Close the changelog section.</strong> Run <code>scripts/changelog-missing.sh
    &lt;previous-tag&gt; &lt;line&gt;</code>, where <code>&lt;line&gt;</code> is the branch that the release is
-   tagged on (<code>main</code> for 4.x, <code>v3</code> for 3.x), and fix whatever it lists. On
+   tagged on (<code>main</code> for 4.x, the maintenance line for one of its patches,
+   <code>v3</code> for 3.x), and fix whatever it lists. On
    that branch itself the script takes it as the default, and on a topic
-   branch it refuses to guess. Then rename <code>## [Unreleased]</code>
+   branch it refuses to guess. For a minor, run it again with the tag of the
+   previous minor and <code>next</code>. Then rename <code>## [Unreleased]</code>
    to <code>## [x.y.z] - &lt;date&gt;</code>, and put an empty <code>## [Unreleased]</code> above it. The
    release PR takes the <code>changelog-not-needed</code> label, because it moves
    entries rather than adds one. Commit.</li>
@@ -190,7 +291,8 @@ that names <code>main</code> names <code>v3</code> for it.</p>
    p99; it does not gate, because no
    baseline is committed. Read the numbers in the run log or the <code>bench-run</code>
    artifact if a release is expected to move latency.</li>
-<li><strong>Merge</strong> into <code>main</code> for 4.x, or into <code>v3</code> for 3.x.</li>
+<li><strong>Merge</strong> into <code>main</code> for 4.x, into the maintenance line for one of its
+   patches, or into <code>v3</code> for 3.x.</li>
 <li><strong>Sign and push the tag</strong>:
    <code>git tag -s v2.0.0 -m "v2.0.0"
    git push origin v2.0.0</code>
@@ -231,7 +333,8 @@ that names <code>main</code> names <code>v3</code> for it.</p>
     feed and the site serve the release with the mark, so a 3.x release with
     it puts 3.x on the feed in place of 4.x. If the 3.x release took the
     mark, run <code>gh release edit &lt;4.x-tag&gt; --latest</code> and then the <code>publish.yml</code>
-    run above.</p>
+    run above. After a patch of a maintenance line, check the same for the
+    latest minor.</p>
 <h2 id="reproducible-builds">Reproducible builds</h2>
 <p>A release builds with the snapshot SDK of OpenWrt main of its day, or an
 older one from the SDK cache. OpenWrt rebuilds the snapshot SDK daily
@@ -302,13 +405,15 @@ fails until the
 entry carries the real number.</p>
 <p><strong>At release time,</strong> <code>scripts/changelog-missing.sh &lt;previous-tag&gt; &lt;line&gt;</code>
 lists every PR merged into <code>&lt;line&gt;</code> since that tag that has neither an entry
-nor the label: <code>main</code> for 4.x, <code>v3</code> for 3.x. It must print nothing. Step 3
+nor the label: <code>main</code> for 4.x, plus <code>next</code> for a minor, <code>release/X.Y.x</code> for a
+maintenance line, and <code>v3</code> for 3.x. It must print nothing. Step 3
 above then turns <code>## [Unreleased]</code> into the release section, and
 <code>scripts/release-notes.sh</code> makes that section the GitHub Release body.</p>
-<p><strong>A change carried between <code>main</code> and <code>v3</code></strong> has a PR on each branch, and its
-entry keeps the number of the <code>main</code> PR at its end:
-<code>(#&lt;v3 PR&gt;) (#&lt;main PR&gt;)</code>. When the <code>v3</code> PR merges first, the <code>main</code> number
-joins the entry where the 3.x section is copied into <code>main</code>. The sweep of each
+<p><strong>A change carried between <code>main</code> and a maintenance line</strong> (<code>v3</code>, or a line
+such as <code>release/4.1.x</code>) has a PR on each branch, and its entry keeps the
+number of the <code>main</code> PR at its end: <code>(#&lt;line PR&gt;) (#&lt;main PR&gt;)</code>. When the PR of
+the line merges first, the <code>main</code> number joins the entry where the section of
+the line is copied into <code>main</code>. The sweep of each
 branch then finds its own PR, and the sweep of <code>main</code> still finds it after the
 copied section replaces the entry in its <code>[Unreleased]</code>.</p>
 <p>Before this process, entries were written at release time from memory. Between
@@ -320,13 +425,14 @@ first PR the check covered, nine PRs merged and none of them added an entry.</p>
 <li>[ ] Candidate sweep done for this version number (see above), and its
   outcome noted even if nothing was eligible.</li>
 <li>[ ] For a major: the maintainers of the Terraform provider and uapi-mcp
-  reviewed the migration guide and the spec of <code>main</code>, and what they reported
+  reviewed the migration guide and the spec of <code>next</code>, and what they reported
   is fixed.</li>
 <li>[ ] <code>VERSION</code> matches the target tag.</li>
 <li>[ ] <code>build/openapi.json</code>'s <code>info.version</code> matches (<code>make openapi-check</code>).</li>
 <li>[ ] <code>scripts/changelog-missing.sh &lt;previous-tag&gt; &lt;line&gt;</code> prints nothing
-  (<code>main</code> for 4.x, <code>v3</code> for 3.x), and <code>## [Unreleased]</code> is renamed to this
-  version.</li>
+  (<code>main</code> for 4.x, the maintenance line for one of its patches, <code>v3</code> for
+  3.x). For a minor, it also prints nothing with the tag of the previous minor
+  and <code>next</code>. <code>## [Unreleased]</code> is renamed to this version.</li>
 <li>[ ] Any version number a doc announced ahead of time now matches reality.
   <code>docs/deprecations.md</code> carries a target release in its "Deprecated since"
   column before that release exists, and the roadmap names target versions
@@ -337,13 +443,14 @@ first PR the check covered, nine PRs merged and none of them added an entry.</p>
 <li>[ ] <code>make test coverage</code> green.</li>
 <li>[ ] CI green on the branch being tagged, for the exact commit that will be
   tagged.
-  <code>main</code> for 4.x, <code>v3</code> for 3.x, <code>release/&lt;major&gt;.&lt;minor&gt;.x</code> for a patch on an
-  older major. All three are built on push.</li>
+  <code>main</code> for 4.x, <code>release/&lt;major&gt;.&lt;minor&gt;.x</code> for a patch of a maintenance
+  line, <code>v3</code> for 3.x. All three are built on push, and <code>next</code> too.</li>
 <li>[ ] <code>.github/release-signers.asc</code> contains your GPG public key block.</li>
 <li>[ ] For 4.x: the netifd floor in <code>build/openwrt/uapi/Makefile</code> is above
   the netifd of the <code>openwrt-25.12</code> branch of OpenWrt (<code>docs/packaging.md</code>,
   The netifd floor).</li>
-<li>[ ] <code>gh workflow run ci.yml --ref main</code> green (<code>--ref v3</code> for 3.x) -
+<li>[ ] <code>gh workflow run ci.yml --ref main</code> green (<code>--ref v3</code> for 3.x, the
+  maintenance line for one of its patches) -
   validates the per-arch SDKs via <code>verify-arch-build</code> without consuming a
   tag.</li>
 </ul>
@@ -356,7 +463,8 @@ first PR the check covered, nine PRs merged and none of them added an entry.</p>
       openwrt-iac/openwrt-iac.github.io</code> (or wait for the nightly schedule) and
       confirm
       <code>apk update</code> against <code>openwrt-iac.github.io/feed/...</code> finds the new
-      version. For an RC or a 3.x release after 4.0.0,
+      version. For an RC, a 3.x release after 4.0.0, or a patch of a
+      maintenance line,
       confirm the opposite instead, that <code>apk policy uapi</code> still offers the
       release that the feed served before (step 10 above). The aggregator
       takes only the stable release marked Latest, so an RC or a 3.x release
@@ -403,8 +511,8 @@ architectural intent is that it should not be.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/release-process.md</code> at tag <code>v4.0.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.0.1/docs/release-process.md">repository</a>, never here.
+      Rendered from <code>docs/release-process.md</code> at tag <code>v4.1.0</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/release-process.md">repository</a>, never here.
     </p>
   </div>
 </footer>
