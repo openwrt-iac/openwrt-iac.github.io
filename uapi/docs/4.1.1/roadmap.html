@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Roadmap - uapi 4.1.0 docs</title>
+<title>Roadmap - uapi 4.1.1 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.0 / Roadmap</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.1 / Roadmap</p>
   </div>
 </header>
 
@@ -282,100 +282,9 @@ is unresolvable.</p>
   (<a href="https://github.com/openwrt-iac/terraform-provider-uapi/issues/45">terraform-provider-uapi#45</a>).
   Recorded here only so the question is not re-opened as uapi work.</p>
 </li>
-<li>
-<p><strong><code>unbound/srv.ip_transparent</code> still reads with <code>normalize_bool</code>.</strong>
-  <a href="https://github.com/openwrt-iac/uapi/issues/310">#310</a> moved the other
-  boolean reads to the parser of their daemon. The reader of this option, in
-  <code>unbound-uci-ext</code>, has not been checked yet, so the right helper is not known.
-  See <code>docs/ucode-quirks.md</code>.</p>
-</li>
 </ul>
 <p>The open defects that the lock-state audit found are under Open findings in
 <code>docs/lock-state-audit.md</code>.</p>
-<h2 id="objectives-for-the-next-major">Objectives for the next major</h2>
-<p>The sweep list for v4, tracked in the <a href="https://github.com/openwrt-iac/uapi/milestone/1">v4
-milestone</a>. At v4 planning,
-read it top to bottom: every line must resolve to an issue in the milestone, or
-be explicitly descoped in the release PR with the reason. An issue is closed
-when its work merges into <code>main</code>, the 4.x line since the <code>v4</code> branch merged, and
-that work ships with v4. The mechanisms, the evidence and the open questions
-live in the issues.</p>
-<p><strong>Left the milestone:</strong></p>
-<ul>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/324">Ship the standalone confirm
-  arm</a>: additive, so a 4.x
-  minor can ship it, as <code>POST /uapi/confirm</code> with the scope <code>uapi:confirm:rw</code>.</li>
-</ul>
-<p><strong>Merged, and closed:</strong></p>
-<ul>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/240">Routes <code>table</code> and rules <code>lookup</code> accept table names on
-  write</a>: the request type
-  becomes a union, breaking, and a read still answers the id.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/241"><code>network/interfaces.ip6prefix</code> stops taking a string on
-  write</a>: announced since 3.2.0,
-  the only open deprecation window.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/276">One rule for newlines in curated
-  strings</a>: a default refusal in
-  <code>check_schema_types</code>, with an opt-out for <code>system.notes</code>.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/306"><code>mwan3/interfaces.family</code> is required, or an unset one reads
-  <code>ipv4</code></a>: either way breaking.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/307">A <code>wireless/interfaces</code> section with no <code>mode</code> reads null instead of
-  <code>ap</code></a>: a read today reports an
-  access point that does not exist.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/308">Refuse a write for any stored error the section holds, as LuCI
-  does</a>: the schema check and
-  every rule judge the section that a write leaves, so what the sweep lists
-  blocks the write.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/310">Retire <code>normalize_bool</code>, boolean reads follow the platform's
-  reader</a>: prerequisite is
-  <a href="https://github.com/openwrt-iac/uapi/issues/312">reading libvalidate's accepted set out of
-  ubox</a>, shipped in 3.4.0.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/319">Group the special endpoints under
-  <code>/uapi/...</code></a>: the paths and
-  the scopes disagree today, breaking.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/320">Merge <code>dhcp/leases6</code> into
-  <code>dhcp/leases</code></a>: one endpoint
-  less, breaking.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/322">One documented runtime envelope on every
-  resource</a>: every resource
-  answers a <code>runtime</code> that its schema requires, breaking for generated clients.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/323">Prune dead error codes from the
-  enum</a>:
-  <code>unsupported_media_type</code> is the documented-dead one, breaking for generated
-  clients.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/329">Consolidate the <code>x-uapi-*</code> marker
-  namespace</a>: four vendor
-  markers, one of which dies with #241, internal.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/359">WireGuard peers on OpenWrt
-  main</a>: the kernel apply waits
-  for the restart of netifd's ucode handler, and a restart that does not end
-  fails the write.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/360">dnsmasq on OpenWrt main</a>: the
-  test writes <code>dhcpv4 'server'</code>, as the stock config of main does.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/392">A v4 lease without a client id reads duid
-  <code>"*"</code></a>: dnsmasq writes <code>*</code>
-  for a missing client id, which reads null, as for the hostname.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/407">mwan3 <code>loglevel</code> <code>err</code> and <code>warn</code>, and a member <code>metric</code> above
-  256</a>: uapi took them and the
-  daemon did not. A write now refuses them.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/408">A firewall <code>synflood_rate</code> with a unit and a zone without a policy read
-  another value than fw4 uses</a>:
-  reads that change, with a new ETag at the upgrade.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/415">The HTTP token mint takes a scope that the server does not
-  know</a>: it answers 422, as
-  <code>uapi-token create</code> refuses it, announced in 3.5.0.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/311">Widen <code>network/interfaces.disabled</code> to the platform
-  boolean</a>: 4.x needs OpenWrt
-  main or the next release, whose netifd takes <code>disabled 'true'</code> on an
-  interface since <code>e97e36f</code>, and 25.12 stays on 3.5.0.</li>
-<li><a href="https://github.com/openwrt-iac/uapi/issues/466">openvpn becomes a proto of
-  <code>network/interfaces</code></a>: on
-  OpenWrt main the package has no init script, so <code>openvpn/instances</code> goes,
-  breaking.</li>
-<li>The mount moves to <code>/api/v4</code> and the install hook strips every older prefix,
-  as each major moved it before. The v3-to-v4 migration document rides the
-  release.</li>
-</ul>
 <h2 id="out-of-scope-by-design">Out of scope by design</h2>
 <ul>
 <li><strong>Dropping <code>managed</code> and the adopt flow</strong>
@@ -400,8 +309,8 @@ live in the issues.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/roadmap.md</code> at tag <code>v4.1.0</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/roadmap.md">repository</a>, never here.
+      Rendered from <code>docs/roadmap.md</code> at tag <code>v4.1.1</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/roadmap.md">repository</a>, never here.
     </p>
   </div>
 </footer>

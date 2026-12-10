@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>API versioning policy - uapi 4.1.0 docs</title>
+<title>API versioning policy - uapi 4.1.1 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.0 / API versioning policy</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.1 / API versioning policy</p>
   </div>
 </header>
 
@@ -218,6 +218,13 @@ module declares them:</p>
 <li><strong><code>x-uapi-multiline</code></strong>: the type gate takes a newline and a carriage return in
   this string, such as <code>system.notes</code>, and refuses them in every other curated
   string (#276).</li>
+<li><strong><code>x-uapi-pattern-message</code></strong>: the message of the <code>422 invalid_format</code> that
+  the <code>pattern</code> beside it gives, in place of <code>must match &lt;pattern&gt;</code>, for a regex
+  that a client cannot read, such as the <code>name</code> of <code>dhcp/domains</code>. It goes in
+  the same object as its pattern, and <code>tests/unit/pattern_message_test.uc</code>
+  checks that the pattern takes exactly the values that keep the rules of the
+  message. A value with a newline gets the newline refusal instead. The spec
+  keeps the pattern.</li>
 </ul>
 <p><code>x-uapi-write-string</code> marked a write form kept while a read answered an array,
 as <code>ip6prefix</code> from 3.2.0 until v4, which removed it together with the last
@@ -364,8 +371,8 @@ outside the lint.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/versioning.md</code> at tag <code>v4.1.0</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/versioning.md">repository</a>, never here.
+      Rendered from <code>docs/versioning.md</code> at tag <code>v4.1.1</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/versioning.md">repository</a>, never here.
     </p>
   </div>
 </footer>

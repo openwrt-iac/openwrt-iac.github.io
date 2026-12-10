@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Adding a curated resource - uapi 4.1.0 docs</title>
+<title>Adding a curated resource - uapi 4.1.1 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.0 / Adding a curated resource</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.1 / Adding a curated resource</p>
   </div>
 </header>
 
@@ -315,14 +315,19 @@ with a value just past it in every fixture case of the module, and
 checks that it takes a write, also a PUT of the read, and is not swept. A
 <code>pattern</code> is probed only with values that the regex refuses, because no value
 that a regex accepts can be derived from it, so the module's own tests must
-cover the values it takes. A
-nested property takes the marker in the same way, such as <code>match.device</code> on
-<code>firewall/nat</code>, and the test probes it under the path that <code>validate()</code>
-reports. An element under <code>items</code> takes it too, and the test probes it as the
-only element of its array, under the path that <code>validate()</code> gives it, such as
-<code>ip6class[0]</code>. A keyword below an element has no probe and fails the test. A
-rule that depends on another field, such as the pppd range of <code>mtu</code> on proto
-<code>ppp</code>, goes in <code>openapi_write_conditional</code>.</p>
+cover the values it takes. A nested property takes <code>x-uapi-write</code> in the same
+way, such as <code>match.device</code> on <code>firewall/nat</code>, and <code>write_overlay_test.uc</code>
+probes it under the path that <code>validate()</code> reports. An element under <code>items</code>
+takes it too, and the test probes it as the only element of its array, under
+the path that <code>validate()</code> gives it, such as <code>ip6class[0]</code>. A keyword below an
+element has no probe and fails the test. A rule that depends on another field,
+such as the pppd range of <code>mtu</code> on proto <code>ppp</code>, goes in
+<code>openapi_write_conditional</code>.</p>
+<p>A refusal of a <code>pattern</code> reads <code>must match &lt;pattern&gt;</code>. When a client cannot read
+the regex, put the message beside the pattern as <code>"x-uapi-pattern-message"</code>,
+such as <code>"must not end with a dot"</code> on the <code>name</code> of <code>dhcp/hosts</code>. Write the
+rules that it states as a function in <code>tests/unit/pattern_message_test.uc</code>,
+which fails for a message without one and checks them against the pattern.</p>
 <p>When a write takes a form that a read never gives, the type of the property
 holds both, because the type gate judges a request by it, and the read type goes
 under <code>x-uapi-read</code>. The generator puts those keywords on the <code>*Response</code>
@@ -694,8 +699,8 @@ language and runtime gotchas.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/adding-a-resource.md</code> at tag <code>v4.1.0</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/adding-a-resource.md">repository</a>, never here.
+      Rendered from <code>docs/adding-a-resource.md</code> at tag <code>v4.1.1</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/adding-a-resource.md">repository</a>, never here.
     </p>
   </div>
 </footer>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>`/api/v4/raw/&lt;package&gt;/&lt;id&gt;`: generic uci passthrough - uapi 4.1.0 docs</title>
+<title>`/api/v4/raw/&lt;package&gt;/&lt;id&gt;`: generic uci passthrough - uapi 4.1.1 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.0 / `/api/v4/raw/&lt;package&gt;/&lt;id&gt;`: generic uci passthrough</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.1 / `/api/v4/raw/&lt;package&gt;/&lt;id&gt;`: generic uci passthrough</p>
   </div>
 </header>
 
@@ -103,9 +103,11 @@ that says so. A <code>dhcp</code> write whose <code>dnsmasq --test</code> check 
 10 s answers <code>reloaded: true</code> and a <code>reload_note</code> that says so, and keeps its
 commit. So does a write whose reload was still running when uapi stopped waiting
 for it, 20 s after the first reload of the request started: the <code>reload_note</code>
-names that reload and the ones that follow it. A write after which procd still
-does not start dnsmasq, once uapi stopped and started it, keeps its commit and
-answers a <code>reload_note</code> that names what stays down, see <code>docs/operations.md</code>.
+names that reload and the ones that follow it. So does a write when procd
+restarted unbound, and unbound did not run again in the 2 s of the watch. A
+write after which procd still does not start dnsmasq, once uapi stopped and
+started it, keeps its commit and answers a <code>reload_note</code> that names what stays
+down, see <code>docs/operations.md</code>.
 Since 3.3.0 a <code>PUT</code> or <code>PATCH</code> skips each option that uci already holds as sent,
 a boolean as <code>1</code> or <code>0</code> and a number as its text, so a <code>PUT</code> of the read commits
 nothing and answers the same way. Such a write still answers <code>409 conflict</code> when
@@ -237,8 +239,8 @@ the scopes that grant root.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/raw.md</code> at tag <code>v4.1.0</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/raw.md">repository</a>, never here.
+      Rendered from <code>docs/raw.md</code> at tag <code>v4.1.1</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/raw.md">repository</a>, never here.
     </p>
   </div>
 </footer>

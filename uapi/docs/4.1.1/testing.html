@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Testing - uapi 4.1.0 docs</title>
+<title>Testing - uapi 4.1.1 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.0 / Testing</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.1 / Testing</p>
   </div>
 </header>
 
@@ -171,10 +171,11 @@ The handler checks it against the fields that a request names, other than a
 value that the request sends back as the read gives it, and an entry of
 <code>openapi_write_conditional</code> holds only while <code>validate()</code> refuses the same
 values. <code>tests/unit/write_overlay_test.uc</code> (3.2.0+) checks each one against the
-fixtures
-of its module. A value just past the keyword must be refused in every case, with
-the keyword's own code in at least one of them, and the value at it must pass in
-at least one case. A <code>pattern</code> has no value at it, because none can be derived
+fixtures of its module. An <code>x-uapi-pattern-message</code> there is no bound but the
+message of the pattern beside it, so the test leaves it out. A value just past
+the keyword must be refused in every case, with the keyword's own code in at
+least one of them, and the value at it must pass in at least one case. A
+<code>pattern</code> has no value at it, because none can be derived
 from a regex: it is probed with the values among <code>x</code>, <code>x.</code>, <code>0</code>, the empty
 string, a newline, a space, <code>#</code>, <code>[</code> and a backslash that the regex refuses, and
 the module's own tests cover the values that it takes. The entries of
@@ -691,8 +692,8 @@ gap.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/testing.md</code> at tag <code>v4.1.0</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/testing.md">repository</a>, never here.
+      Rendered from <code>docs/testing.md</code> at tag <code>v4.1.1</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/testing.md">repository</a>, never here.
     </p>
   </div>
 </footer>

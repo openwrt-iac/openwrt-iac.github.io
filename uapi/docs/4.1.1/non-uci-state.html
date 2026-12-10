@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Non-uci state: what uapi covers and what it doesn&#x27;t - uapi 4.1.0 docs</title>
+<title>Non-uci state: what uapi covers and what it doesn&#x27;t - uapi 4.1.1 docs</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <div class="container">
     <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.0 / Non-uci state: what uapi covers and what it doesn&#x27;t</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.1 / Non-uci state: what uapi covers and what it doesn&#x27;t</p>
   </div>
 </header>
 
@@ -206,11 +206,23 @@ read-only collection, and a writable one puts it in its item view.</p>
   and writes it from a timer, up to one second after a change. When odhcpd does
   not run, the list is empty.</li>
 <li><strong>Lock.</strong> None; reads only.</li>
-<li><strong>Format.</strong> odhcpd gives the leases of each device on which it serves
-  DHCPv6, with an <code>ipv6-addr</code> list for an address lease (<code>IA_NA</code>) and an
+<li><strong>Format.</strong> odhcpd gives the leases of each interface on which it serves
+  DHCPv6. It keys them by the device, as in OpenWrt 25.12, or by the uci
+  interface with the device inside, since openwrt/odhcpd d81c530c, which
+  OpenWrt main took on 2026-12-05. The read takes both, and gives the device
+  as <code>interface</code>. An address that two interfaces on one device both give
+  reads once, since <code>ip</code> is the id. Each lease has an
+  <code>ipv6-addr</code> list for an address lease (<code>IA_NA</code>) and an
   <code>ipv6-prefix</code> list for a delegated prefix (<code>IA_PD</code>). The read keeps the
   leases with the flag <code>bound</code>, as LuCI and the lease file do, and gives one
-  entry for each address or prefix. <code>prefix_length</code> is null for an address.
+  entry for each address or prefix. As in LuCI, the list also holds the
+  addresses that hosts registered with odhcpd (RFC 9686, flag
+  <code>self-generated</code>), as <code>IA_NA</code> with <code>iaid</code> <code>0</code>, since such an entry has no
+  identity association, and with the name that odhcpd picks as <code>hostname</code>: the
+  name of its static lease, the name that the host sent, the name of its
+  DHCPv4 lease, or <code>dyn-</code> and the DUID in hex. A lease that odhcpd takes back
+  (flag <code>removing</code>) stays in the list until the client answers or odhcpd stops
+  sending it Reconfigure messages. <code>prefix_length</code> is null for an address.
   <code>iaid</code> is the hex of the number, as the lease file wrote it, and
   <code>expires_at</code> is the time of the read plus <code>valid</code>, or null for 4294967295.
   <code>hostname</code> is the name that the client sent, null for the empty one, with a
@@ -443,8 +455,8 @@ needs to ship together with:</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/non-uci-state.md</code> at tag <code>v4.1.0</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.0/docs/non-uci-state.md">repository</a>, never here.
+      Rendered from <code>docs/non-uci-state.md</code> at tag <code>v4.1.1</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/non-uci-state.md">repository</a>, never here.
     </p>
   </div>
 </footer>
