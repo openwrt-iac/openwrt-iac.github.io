@@ -103,6 +103,14 @@ h3 {
 }
 .brand::before { content: "$ "; color: var(--fg-dim); }
 
+.lockup {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+}
+.lockup .brand { margin-bottom: 0; }
+
 .hero h1 {
     font-size: clamp(2.2rem, 5vw, 3.2rem);
     line-height: 1.15;
@@ -259,6 +267,7 @@ footer a:hover { color: var(--accent); }
     margin-bottom: 0;
 }
 .topbar .brand::before { content: "$ "; color: var(--fg-dim); }
+.topbar img { align-self: center; margin-right: -0.8rem; }
 .topbar .crumb { color: var(--fg-dim); }
 .topbar nav { margin-left: auto; display: flex; gap: 1.2rem; }
 
