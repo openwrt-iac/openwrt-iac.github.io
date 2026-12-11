@@ -45,7 +45,10 @@ PAGE = """<!doctype html>
 
 <header class="hero">
   <div class="container">
-    <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
+    <div class="lockup">
+      <img src="/brand/logo-dark.svg" alt="" width="56" height="56">
+      <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
+    </div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
        <a href="/uapi/docs/">docs</a> / {version} / {title}</p>
   </div>
