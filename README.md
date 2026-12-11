@@ -11,10 +11,12 @@ This repo holds two things on one `gh-pages` branch:
 web/
   index.html                project landing (openwrt-iac org mission, links to subprojects)
   style.css                 shared stylesheet for every page on the site
+  brand/                    logo (light and dark), favicons, org avatar, social card of uapi
   uapi/
     index.html              uapi project landing
     install/index.html      uapi install + first-token walkthrough
     api/index.html          Redoc-rendered OpenAPI reference
+brand/                      source of the social card (open it in a browser, screenshot at 1280x640)
 keys/                       public key file served from the feed
 feed.yml                    list of source repos + asset patterns
 scripts/                    helpers invoked by the publish workflow
