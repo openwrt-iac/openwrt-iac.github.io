@@ -21,16 +21,35 @@
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> / install</p>
     <h1>Install uapi</h1>
     <p class="lede">
-      The signed APK feed for OpenWrt. The newest release runs on OpenWrt main and the
-      next release cut from it. On OpenWrt 25.12, pick 3.5.0 in the list. Run these on your
-      router as root.
+      On OpenWrt main, uapi is in the packages feed of OpenWrt. The signed feed of
+      the project serves OpenWrt 25.12, where you pick 3.5.0 in the list, and each
+      release as soon as it is tagged. Run these on your router as root.
     </p>
   </div>
 </header>
 
 <section class="quickstart">
   <div class="container">
-    <h2>Three steps</h2>
+    <h2>On OpenWrt main</h2>
+    <p>
+      The image already trusts the packages feed of OpenWrt, so you add no key
+      and no feed line:
+    </p>
+<pre><code>apk update
+# uhttpd and its plugins must come from one build, and the feed is newer than the image
+apk upgrade uhttpd uhttpd-mod-ubus uhttpd-mod-ucode uhttpd-mod-lua
+apk add uapi</code></pre>
+  </div>
+</section>
+
+<section class="quickstart">
+  <div class="container">
+    <h2>From the project feed, in three steps</h2>
+    <p>
+      Use it on OpenWrt 25.12, or for a release that the OpenWrt feed does not
+      carry yet. With both feeds, apk installs the highest version that either
+      one serves.
+    </p>
     <div class="version-picker">
   <label for="uapi-version">Version to install</label>
   <select id="uapi-version"><option value="4.1.1" selected>4.1.1 (current)</option><option value="3.5.0">3.5.0 (also in the feed)</option><option value="2.5.1">2.5.1</option><option value="1.2.1">1.2.1</option></select>
