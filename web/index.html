@@ -127,16 +127,17 @@
         </p>
       </div>
       <div>
-        <h3><a href="https://github.com/openwrt-iac/luci-app-uapi">luci-app-uapi</a> - the same surface, in LuCI</h3>
+        <h3><a href="https://github.com/openwrt/luci/tree/master/applications/luci-app-uapi">luci-app-uapi</a> - the same surface, in LuCI</h3>
         <p>
           A LuCI interface for uapi: status, settings and token management. It
-          talks to uapi over HTTP like any other client, so it can only do what
-          the operator's token permits, and it is optional: uapi does not depend
-          on it. Useful for minting a first token and seeing what the API reports
-          without leaving the router's web UI.
+          reads and writes the state of the router through rpcd, and it is
+          optional: uapi does not depend on it. Useful for minting a first token
+          and seeing what the API reports without leaving the router's web UI.
+          It lives in openwrt/luci, and OpenWrt builds it in its LuCI feed. For
+          OpenWrt 25.12, the feed of the project serves 1.2.0.
         </p>
         <p class="meta">
-          <a href="https://github.com/openwrt-iac/luci-app-uapi">github</a> -
+          <a href="https://github.com/openwrt/luci/tree/master/applications/luci-app-uapi">openwrt/luci</a> -
           <code>apk add luci-app-uapi</code>
         </p>
       </div>
