@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Operations - uapi 4.1.1 docs</title>
+<title>Operations - uapi 4.1.2 docs</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,7 +18,7 @@
       <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     </div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.1 / Operations</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.2 / Operations</p>
   </div>
 </header>
 
@@ -79,6 +79,14 @@ for an operator:</p>
   cannot start with, such as a port that another daemon holds, still answers
   2xx. <code>--test</code> does not read the files of <code>addn-hosts</code> and <code>servers-file</code>. A
   <code>system</code> write reloads dnsmasq too, and runs no <code>--test</code>.</li>
+<li><strong>A <code>dhcp</code> write waits up to 6 s for the DHCP probes of dnsmasq.init.</strong> On
+  OpenWrt main since 2026-12-22, dnsmasq.init probes a device for another DHCP
+  server in the background, for about 3 s, and writes the DHCP section of the
+  device after that. A write waits for that section before it runs <code>--test</code>, so
+  the first write that serves DHCP on a device takes a few seconds more. The
+  init script keeps the result until dnsmasq stops or the device goes down.
+  After 6 s, the write answers <code>X-Reload-Status: unverified</code>, unless dnsmasq
+  refuses the config that it has so far. <code>force</code> turns the probe off.</li>
 <li><strong>A slow check or reload answers <code>unverified</code>.</strong> uapi kills a <code>--test</code> after
   10 s, and waits 20 s in all for the reloads of a request. Past either bound,
   the write keeps its commit and answers 2xx with <code>X-Reload-Status:
@@ -123,23 +131,25 @@ for an operator:</p>
   restore, a dnsmasq that stays down answers <code>500 reload_failed_unrecovered</code>.</li>
 </ul>
 <p>A write to one package that fails and restores takes at most 20 s of reloads,
-2 s of the unbound watch, 10 s of <code>dnsmasq --test</code> per dnsmasq instance and the
+2 s of the unbound watch, 6 s of the DHCP probes of dnsmasq.init, once for the
+write and its restore, 10 s of <code>dnsmasq --test</code> per dnsmasq instance and the
 1 s of the dnsmasq respawn check after the reloads of the write and again after
 those of the restore, and up to 5 s of the restore waiting for libuci's flock:
-51 s with one dnsmasq instance,
+57 s with one dnsmasq instance,
 inside uhttpd's default <code>script_timeout</code> of 60 s. The kernel apply and the
 reconcile of the restore also wait for netifd
 to restart a wireguard interface, 8 s each: a write of the network package
 stays inside 60 s, and a batch that also writes dhcp, with every reload at its
 bound, can pass it. The stop and the start of dnsmasq add nothing to these
 bounds. They run only when 10 s of the 20 s are left, each step ends within the
-20 s, and a check that ran before them ran inside the 20 s too. A write of one
-package that runs them answers within 20 s of its first reload, since nothing
+20 s, and a check that ran before them ran inside the 20 s too, except the wait
+for the DHCP probes, which does not count as time of the reloads. A write of one
+package that runs them answers within 26 s of its first reload, since nothing
 after them can fail and restore. With the default <code>config limits</code>, the worst
 write that runs them is a batch that also writes network: 20 s
-of reloads, checks and recovery, 8 s of the kernel apply, and when that fails,
-13 s of the checks after the restore and 8 s of the reconcile, 49 s. A <code>POST
-/uapi/batch</code> restore adds
+of reloads, checks and recovery, 6 s of the DHCP probes, 8 s of the kernel
+apply, and when that fails, 13 s of the checks after the restore and 8 s of the
+reconcile, 55 s. A <code>POST /uapi/batch</code> restore adds
 up to 5 s of flock wait for each further package that it writes back, and the
 <code>wg set</code> of a kernel apply or reconcile has no time bound: wg retries an
 endpoint name whose lookup fails for a time. busybox's <code>nslookup</code> runs under
@@ -522,12 +532,16 @@ that a killed request left half done, and the last 20 error envelopes. Scope:
   &quot;request_id&quot;: &quot;01HX...&quot;
 }
 </code></pre>
-<h3 id="finding-sections-a-write-would-reject-validate1">Finding sections a write would reject (<code>?validate=1</code>)</h3>
+<h3 id="finding-sections-that-hold-an-error-validate1">Finding sections that hold an error (<code>?validate=1</code>)</h3>
 <p><code>GET /api/v4/uapi/diagnostics?validate=1</code> adds a validation sweep: every section
 of every resource the token may read is run through the same checks as a write,
 and each section that holds an error is reported with the reason. Each write of
 such a section answers <code>422</code> until it fixes each error, or the change goes
-through <code>/raw</code>. A <code>validate</code> other than <code>1</code> answers 400 <code>bad_request</code>.</p>
+through <code>/raw</code>. Two errors are the exception, because a write does not judge
+them and only the sweep lists them: a <code>network/wireguard_peers</code> peer that keeps
+its interface down, and a <code>dhcp/odhcpd</code> field that a later <code>config odhcpd</code>
+section sets. A write answers 2xx for those. A <code>validate</code> other than <code>1</code> answers
+400 <code>bad_request</code>.</p>
 <pre><code class="language-json">{
   &quot;invalid_sections&quot;: [
     { &quot;resource&quot;: &quot;firewall/rules&quot;, &quot;id&quot;: &quot;sweepbad&quot;, &quot;managed&quot;: true,
@@ -857,8 +871,8 @@ still allow an offline brute-force on weak inputs; in practice the bearers are
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/operations.md</code> at tag <code>v4.1.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/operations.md">repository</a>, never here.
+      Rendered from <code>docs/operations.md</code> at tag <code>v4.1.2</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.2/docs/operations.md">repository</a>, never here.
     </p>
   </div>
 </footer>

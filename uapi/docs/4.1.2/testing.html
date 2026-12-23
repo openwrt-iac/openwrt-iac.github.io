@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Testing - uapi 4.1.1 docs</title>
+<title>Testing - uapi 4.1.2 docs</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,7 +18,7 @@
       <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     </div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.1 / Testing</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.2 / Testing</p>
   </div>
 </header>
 
@@ -96,13 +96,17 @@ investigate before pushing.</p>
    denied with <code>unmanaged_resource</code> → <code>POST .../adopt</code> → writable.</li>
 <li><strong>APK install smoke test.</strong> Fresh OpenWrt main snapshot → align the uhttpd
    packages on the feed, as <code>docs/installation.md</code> asks → <code>apk add uapi</code> → the
-   package depends on a netifd version, which keeps it off 25.12 → the
-   uci-defaults hook wires uhttpd and creates the token store → curl works. It
-   also upgrades from 3.2.0, the last release whose package shipped
-   <code>/etc/config/uapi</code>: with tokens, which the store keeps, with the store as
-   shipped, which the hook creates again, and with <code>--purge</code>, which loses the
-   tokens. Each time it checks that no <code>.apk-new</code> is left and that <code>sysupgrade
-   -l</code> lists the store. CI runs it in the <code>package</code> job, on the APK that the job
+   package depends on a netifd version, which keeps it off 25.12 → the package
+   installs the token store and the uci-defaults hook wires uhttpd → the
+   <code>test.sh</code> and <code>test-version.sh</code> that the CI of openwrt/packages runs pass →
+   curl works. It also upgrades from 3.2.0, whose package shipped
+   <code>/etc/config/uapi</code> too: with tokens, which the store keeps, with the store as
+   shipped, and with <code>--purge</code>, which keeps the tokens too. It upgrades from
+   4.1.1, whose hook created the store, with a token that the store keeps. Each
+   time it checks that the package owns the store, with mode 0600, and that
+   <code>sysupgrade -l</code> lists it. It also checks that <code>apk del</code> keeps a store with a
+   token and that <code>apk del --purge</code> deletes it.
+   CI runs it in the <code>package</code> job, on the APK that the job
    builds with the snapshot SDK of OpenWrt main: on a release tag, on
    <code>workflow_dispatch</code>, and on a pull request that changes what goes into the
    APK, how it is built, or this test, by the list of paths in the <code>lint</code> job of
@@ -340,7 +344,7 @@ that is a curation-completeness question, and layer 8 is what answers it.</p>
 <h2 id="every-gate-ships-with-a-demonstrated-failure">Every gate ships with a demonstrated failure</h2>
 <p><code>make gate-selftest</code> breaks each gate on purpose and asserts it says so.
 Sixty-three probes across fifteen gates: the twelve <code>lint</code> sub-targets,
-<code>openapi-check</code>, <code>coverage</code> and <code>stage</code>, with each distinct rejection shape
+<code>openapi-check</code>, <code>coverage</code> and <code>source</code>, with each distinct rejection shape
 probed separately (twenty-four for <code>lint-openapi-shape</code>, eleven for
 <code>lint-defaults</code>, seven for <code>lint-doc-refs</code>, six for <code>lint-lock-audit</code>, three for
 <code>lint-conflict-markers</code>, two each for <code>lint-reserved</code> and <code>coverage</code>). It also
@@ -662,11 +666,9 @@ bodies failed.</p>
 <p>Generated at build time (<code>make openapi</code>) from the inline <code>schema_properties</code>
 blocks in each resource module. Shipped as <code>/usr/share/uapi/openapi.json</code> and
 surfaced at <code>/api/v4/openapi.json</code>. The uapi release APK and the test VM carry
-it without whitespace, and <code>make stage</code> fails unless that copy parses to the
-same JSON value as <code>build/openapi.json</code>, key order included (see
-<code>docs/packaging.md</code>). The uapi package of the OpenWrt packages feed copies
-<code>build/openapi.json</code> as it is, so it installs the indented file until its
-Makefile runs <code>tools/compact_json.py</code>. The spec is the contract document and the
+it without whitespace, and <code>make source</code> and the package build fail unless
+that copy parses to the same JSON value as <code>build/openapi.json</code>, key order
+included (see <code>docs/packaging.md</code>). The spec is the contract document and the
 input for openapi-codegen consumers (the Terraform provider in particular).</p>
 <p><code>make openapi-check</code> regenerates the spec into a temp file and diffs against the
 committed <code>build/openapi.json</code>. CI runs this as a sanity gate; if it fails, the
@@ -698,8 +700,8 @@ gap.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/testing.md</code> at tag <code>v4.1.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/testing.md">repository</a>, never here.
+      Rendered from <code>docs/testing.md</code> at tag <code>v4.1.2</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.2/docs/testing.md">repository</a>, never here.
     </p>
   </div>
 </footer>

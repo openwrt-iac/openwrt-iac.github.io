@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Adding a curated resource - uapi 4.1.1 docs</title>
+<title>Adding a curated resource - uapi 4.1.2 docs</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,7 +18,7 @@
       <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     </div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.1 / Adding a curated resource</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.2 / Adding a curated resource</p>
   </div>
 </header>
 
@@ -80,13 +80,14 @@ shape errors first.</p>
     merge_for_patch: function(existing_json, body) { ... },  // nested-object merge
     validate_remove: function(json, conn) { ... return []; },  // judges a DELETE over the read view of the section, after the If-Match check. An error answers 422 validation_failed and nothing is deleted. Only uhttpd/instances declares it, to keep uapi's mount on `main`.
     read_runtime:    function(section, conn) { ... },  // a runtime that a GET reads and a write does not. See &quot;Runtime that only a GET reads&quot; below.
-    sweep_errors:    function(section, conn) { ... return []; },  // errors that only the validation sweep lists, after the others, for a state of the section that a write does not judge. Only network/wireguard_peers declares it, for a peer that keeps its interface down.
+    sweep_errors:    function(section, conn) { ... return []; },  // errors that only the validation sweep lists, after the others, for a state of the section that a write does not judge. network/wireguard_peers declares it for a peer that keeps its interface down, and dhcp/odhcpd for a field that a later config odhcpd section sets.
     type_predicate:  function(t) { ... },  // dynamic-type resources (e.g. wireguard_&lt;iface&gt;)
     create_type:     function(body) { ... },
     id_prefix: &quot;x&quot;,                    // single char for generated IDs (defaults to type[0])
     id_for_create:   function(body) { ... return null; },  // runs only when body.id is unset; return a proto-specific name (e.g. wireguard's wg_&lt;rand&gt; short fallback) or null to fall through to ULID
     create_if_missing: true,           // singletons only; opt-in. PATCH creates the uci section if absent instead of returning 404. See &quot;Singletons that may be wiped&quot; below.
     singleton_section_name: &quot;main&quot;,    // singletons only; default &quot;main&quot;. Override only when the underlying uci convention names the section differently.
+    openapi_description: &quot;...&quot;,        // singletons only; optional. Text that the spec adds to the descriptions of the GET and the PATCH, for a rule of the whole resource that no field description holds. Only dhcp/odhcpd declares it, for the config odhcpd sections after the first one.
     unique_field: &quot;name&quot;,              // optional. Value of this field must be unique among same-type sections in this package. See &quot;Cross-section reference fields&quot; below.
     rewrite_when_named: { &quot;&lt;field&gt;&quot;: &quot;&lt;option&gt;&quot; }, // optional. Options that a PATCH writes whenever the request names their field, even when uci holds another spelling or form of the value that the read gives. For an option that two daemons read differently, such as `maindhcp` of dhcp/odhcpd, so that a write makes them agree. A function of the section after the write and of the section that uci holds that returns the map limits it, as network/interfaces rewrites the list form of `ipaddr` only on a proto that uapi does not model.
     clear_on_switch: { &quot;&lt;field&gt;&quot;: [ &quot;&lt;field&gt;&quot;, ... ] }, // optional. A PATCH or PUT that changes the key field, against the read of the section that uci holds, sets each listed field to null unless the request sends it with a value, so carry_write_only does not put a secret back. toUci must write a clear (`[]`) for such a null, because a PATCH deletes only what the read of the old value shows. Only network/interfaces declares it, as `{ proto: [ &quot;username&quot;, &quot;password&quot; ] }`: each proto sends the login to another party.
@@ -352,9 +353,10 @@ value too, as LuCI refuses to save a form while one of its fields fails. The
 schema check, <code>validate()</code> and <code>validate_new()</code> all judge that whole section,
 for a PATCH of either kind as for a PUT. So a stored value that breaks a rule
 blocks every write of the section until a write replaces it or the change goes
-through <code>/raw</code>. A DELETE does not validate. The sweep behind
-<code>GET /uapi/diagnostics?validate=1</code> runs the same checks over each stored
-section, so each error that it lists blocks a write.</p>
+through <code>/raw</code>. A DELETE does not validate. The sweep behind <code>GET
+/uapi/diagnostics?validate=1</code> runs the same checks over each stored section, so
+each error that it lists blocks a write, except for an error of <code>sweep_errors</code>,
+which only the sweep lists.</p>
 <p>Put a rule on a value that a daemon reads or misreads in
 <code>validate_new(json, conn)</code>, which returns errors with a <code>live</code> flag: <code>false</code>
 when the daemon does not read the value yet, because the section is disabled,
@@ -705,8 +707,8 @@ language and runtime gotchas.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/adding-a-resource.md</code> at tag <code>v4.1.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/adding-a-resource.md">repository</a>, never here.
+      Rendered from <code>docs/adding-a-resource.md</code> at tag <code>v4.1.2</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.2/docs/adding-a-resource.md">repository</a>, never here.
     </p>
   </div>
 </footer>

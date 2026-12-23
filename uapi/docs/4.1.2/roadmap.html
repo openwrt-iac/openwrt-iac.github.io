@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Roadmap - uapi 4.1.1 docs</title>
+<title>Roadmap - uapi 4.1.2 docs</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,7 +18,7 @@
       <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     </div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.1 / Roadmap</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.2 / Roadmap</p>
   </div>
 </header>
 
@@ -300,6 +300,22 @@ is unresolvable.</p>
   one is deleted. A client that stored such a name and wrote or deleted through
   it reached another section with a 2xx. <code>adopt</code> is how a client gets a name
   that holds, and <code>managed</code> is how it knows that it needs one.</li>
+<li><strong>An effective value of <code>dhcp/odhcpd</code> over several <code>config odhcpd</code> sections</strong>
+  (<a href="https://github.com/openwrt-iac/uapi/issues/520">#520</a>, decided in
+  <a href="https://github.com/openwrt-iac/uapi/pull/521">#521</a>). The readers of these
+  sections do not agree. odhcpd and its init script read each section in order,
+  and a value of a later section that odhcpd can convert overrides an earlier
+  one. dnsmasq.init reads <code>maindhcp</code> of the section named <code>odhcpd</code>, and unbound
+  of OpenWrt 25.12 reads <code>leasefile</code> of <code>@odhcpd[0]</code>. A read that merges the
+  sections must copy the rule of each reader and the converter of uci. A first
+  version of #521 merged them, and its review found wrong reads and refusals of
+  writes that took effect. uapi reads and writes the first section, as LuCI's
+  first form does, and the validation sweep lists each field that a later
+  section sets. A read does not report it in <code>runtime</code>, because odhcpd gives no
+  ubus call for the config that it uses, and the value of a later section is
+  what uci holds, which the sweep reports. A collection with one item for each
+  section, as LuCI shows them, is a breaking change, for a config that is not
+  the stock one.</li>
 <li><strong>Localization of error <code>message</code> strings.</strong> English-only; codes are
   stable and translatable client-side.</li>
 <li><strong>Async/parallel ubus.</strong> <code>conn.call()</code> only, by design (see
@@ -315,8 +331,8 @@ is unresolvable.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/roadmap.md</code> at tag <code>v4.1.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/roadmap.md">repository</a>, never here.
+      Rendered from <code>docs/roadmap.md</code> at tag <code>v4.1.2</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.2/docs/roadmap.md">repository</a>, never here.
     </p>
   </div>
 </footer>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>uapi architecture - uapi 4.1.1 docs</title>
+<title>uapi architecture - uapi 4.1.2 docs</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,7 +18,7 @@
       <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     </div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.1 / uapi architecture</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.2 / uapi architecture</p>
   </div>
 </header>
 
@@ -167,6 +167,7 @@ file block while LuCI or a shell holds them. It can sleep while it holds a
 uapi lock: it waits up to 20 s
 in all for the reloads of a request, the stay-up
 watch of an unbound reload polls for up to 2 s under the transaction's locks,
+a <code>dhcp</code> write waits up to 6 s for the DHCP probes of dnsmasq.init,
 the <code>dnsmasq --test</code> check of each instance runs for up to 10 s, and the
 respawn check of a dnsmasq reload waits 1 s, then can stop and start dnsmasq
 within what is left of the 20 s. <code>POST /uapi/services/{name}/recover</code> holds its
@@ -328,7 +329,11 @@ without uci state change.</p>
    <code>reload_service()</code> of dnsmasq.init sends SIGHUP right after procd restarts
    an instance, and on a slow machine that signal can stop the new process
    for 5 s with a config that dnsmasq takes. The init script writes the
-   config of each instance before it returns. For each instance that
+   config of each instance before it returns, except the DHCP section of a
+   device that it still probes for another DHCP server. The reload that ends
+   the probe writes that section, so the check first waits for it, for 6 s at
+   most in the write and its restore together. After that, the write keeps
+   its commit and answers <code>X-Reload-Status: unverified</code>. For each instance that
    <code>service list</code> shows before or after the reload, the write runs its
    command with <code>--test</code>, and a refusal counts as a failed reload. That
    includes an instance that is not running, which procd starts on that
@@ -1000,10 +1005,10 @@ journal under <code>/var/run</code>, in directories of mode 0700 with files of m
 It uses one only when <code>state_dir.owned()</code> accepts it: a directory owned by
 the effective uid of the request process, that neither the group nor others
 can write. One of its own with another mode is narrowed to 0700. A package
-install or upgrade, after its uhttpd restart, removes these six directories
-and the four that an older uapi kept in <code>/tmp</code>, each when it is a directory
-that root owns. A request of the older version still in flight at the restart
-can write one of them again.</p>
+install or upgrade stops uhttpd, removes these six directories and the four
+that an older uapi kept in <code>/tmp</code>, each when it is a directory that root owns,
+and then starts uhttpd. A request of the older version still in flight at the
+stop can write one of them again.</p>
 <p><code>/var/run</code> is tmpfs on OpenWrt, as <code>/var</code> is <code>/tmp</code>: rate-limit buckets,
 idempotency entries, metrics counters, recent errors, sentinels and
 interrupted-write records reset on reboot. This is acceptable: operational
@@ -1020,8 +1025,8 @@ before the read.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/architecture.md</code> at tag <code>v4.1.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/architecture.md">repository</a>, never here.
+      Rendered from <code>docs/architecture.md</code> at tag <code>v4.1.2</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.2/docs/architecture.md">repository</a>, never here.
     </p>
   </div>
 </footer>

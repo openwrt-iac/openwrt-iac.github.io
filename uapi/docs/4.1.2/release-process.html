@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>uapi release process - uapi 4.1.1 docs</title>
+<title>uapi release process - uapi 4.1.2 docs</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,7 +18,7 @@
       <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     </div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.1 / uapi release process</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.2 / uapi release process</p>
   </div>
 </header>
 
@@ -73,21 +73,23 @@ while the snapshot is the same. A tag saves none, because no other ref
 can read a cache that a tag saves.</p>
 <p>Operators who want a runtime per-arch smoke test (the CI matrix only
 verifies compile) can run
-<code>tests/integration/release_apk_smoke.sh &lt;path-to-apk&gt; [&lt;path-to-3.2.0-apk&gt;]</code>
-against their own arch's QEMU VM or live router. With the second argument
-it also upgrades from 3.2.0, the last release whose package shipped
-<code>/etc/config/uapi</code>.</p>
+<code>tests/integration/release_apk_smoke.sh &lt;path-to-apk&gt; [&lt;path-to-3.2.0-apk&gt;
+[&lt;path-to-4.1.1-apk&gt;]]</code> against their own arch's QEMU VM or live router. With
+the second argument it also upgrades from 3.2.0, the last release whose package
+shipped <code>/etc/config/uapi</code> before 4.1.2. With the third it also upgrades from
+4.1.1, whose package does not own the store, and moves back to it.</p>
 <h2 id="versioning">Versioning</h2>
 <p><code>VERSION</code> at the repo root drives every other version string:</p>
 <ul>
-<li><code>build/openwrt/uapi/Makefile</code> reads it via <code>$(shell sed 's/-/_/g'
-  files/VERSION)</code>.</li>
+<li><code>PKG_VERSION</code> in <code>build/openwrt/uapi/Makefile</code> repeats it, with
+  underscores for hyphens. <code>tests/unit/package_test.uc</code> fails when they differ.</li>
 <li><code>build/gen_openapi.uc</code> reads it and stamps <code>info.version</code>.</li>
 <li><code>src/main.uc</code> reads it at parent VM startup; <code>/healthz</code> returns it.</li>
 <li>CI verifies the tag's signature, not its name: nothing compares the pushed
   tag against the file, so that stays a manual checklist item below.</li>
 </ul>
-<p>Bump <code>VERSION</code>, regenerate <code>build/openapi.json</code> via <code>make openapi</code>, commit.</p>
+<p>Bump <code>VERSION</code> and <code>PKG_VERSION</code>, regenerate <code>build/openapi.json</code> via
+<code>make openapi</code>, commit.</p>
 <h2 id="candidate-sweep-before-a-version-number-is-fixed">Candidate sweep before a version number is fixed</h2>
 <p>Once a release number is on the table, sweep for work that belongs in it before
 cutting the branch. The point is not to pad the release: it is that the bracket
@@ -174,6 +176,14 @@ release PR. PRs on <code>next</code> wait for the tag. Before the tag:</p>
    because their patches are already on <code>main</code>. Do not reset <code>next</code> to
    <code>main</code>: a reset drops a PR that merged into <code>next</code> after the cut.</li>
 </ol>
+<h3 id="the-package-in-openwrtpackages">The package in openwrt/packages</h3>
+<p><code>admin/uapi/</code> of openwrt/packages is a copy of <code>build/openwrt/uapi/</code> at the
+tag, with one change: <code>PKG_HASH</code> holds the sha256 of the tarball of the tag,
+<code>https://codeload.github.com/openwrt-iac/uapi/tar.gz/v&lt;version&gt;</code>, in place of
+<code>skip</code>. After a tag, update the PR or the branch of openwrt/packages with that
+copy, and check that <code>diff -r</code> of the two directories shows only that line. A
+change to the package that a review of openwrt/packages asks for lands here
+first, so both feeds keep the same package.</p>
 <h3 id="the-maintenance-line-of-a-minor-that-openwrt-ships">The maintenance line of a minor that OpenWrt ships</h3>
 <p>The <code>openwrt-XX.YY</code> branches of openwrt/packages take only bug and security
 fixes: no new package, and no major upgrade of a package (Release Branches in
@@ -273,8 +283,8 @@ on its branch the same way.</p>
 <li><strong>Cut a release branch</strong>, <code>release/v&lt;version&gt;</code>: from <code>main</code> for a patch,
    and from <code>next</code> for a minor or a major (see Release lines and calendar).
    For a major, do the downstream review above first.</li>
-<li><strong>Update <code>VERSION</code></strong> to the target value. <strong>Regenerate</strong> the OpenAPI:
-   <code>make openapi</code>. Commit.</li>
+<li><strong>Update <code>VERSION</code></strong> and <code>PKG_VERSION</code> in <code>build/openwrt/uapi/Makefile</code> to
+   the target value. <strong>Regenerate</strong> the OpenAPI: <code>make openapi</code>. Commit.</li>
 <li><strong>Close the changelog section.</strong> Run <code>scripts/changelog-missing.sh
    &lt;previous-tag&gt; &lt;line&gt;</code>, where <code>&lt;line&gt;</code> is the branch that the release is
    tagged on (<code>main</code> for 4.x, the maintenance line for one of its patches,
@@ -321,11 +331,12 @@ on its branch the same way.</p>
    - on a miss of the SDK cache, SDK download, with the signature of the
      <code>sha256sums</code> checked against <code>build/openwrt-snapshot-usign.pub</code> and the
      tarball checked against the sums
-   - <code>make stage</code> (populate <code>build/openwrt/uapi/files</code>)
-   - <code>make package/uapi/compile</code> in the SDK
+   - <code>make source</code> (the tarball of the tag)
+   - <code>make package/uapi/compile</code> in the SDK, from that tarball
    - APK and SBOM upload as workflow artifacts
    - VM smoke test (<code>tests/integration/release_apk_smoke.sh</code>) on the snapshot
-     image of OpenWrt main, including the upgrade from the 3.2.0 APK</li>
+     image of OpenWrt main, including the upgrades from the 3.2.0 and 4.1.1
+     APKs</li>
 </ol>
 <p>Once <code>package</code> and <code>integration</code> pass, <code>release-apk</code> creates the GitHub
    Release and attaches the APK and the SBOM (always; RCs get <code>--prerelease</code>).
@@ -350,19 +361,26 @@ same SDK later. <code>build/openwrt-snapshot-usign.pub</code> pins the key that 
 the checksums of every snapshot SDK: CI checks that OpenWrt built the SDK,
 not which build it was.</p>
 <p>What a verifier can rebuild is the content of the package. The SBOM of a
-release lists the sha256 of each file that the APK installs:</p>
+release lists the sha256 of each file that the APK installs. From 4.1.2, the
+first release built from the source tarball:</p>
 <pre><code>git checkout v&lt;version&gt;
-make stage                                # populate files/
-make sbom                                 # build/sbom.spdx.json, without the APK hash
+make source                               # build/uapi-&lt;version&gt;.tar.gz
+# build it in the SDK, as docs/packaging.md says
+make sbom ROOT=&lt;tree&gt;                     # build/sbom.spdx.json, without the APK hash
 </code></pre>
+<p><code>&lt;tree&gt;</code> is the directory that <code>Package/uapi/install</code> filled in the SDK,
+<code>build_dir/target-*/uapi-&lt;version&gt;/.pkgdir/uapi</code>. The files come from the
+tarball and <code>tools/compact_json.py</code>, so any SDK gives the same files.</p>
 <p>The <code>files</code> of that SBOM must match the <code>files</code> of the SBOM attached to
 the release. Only the creation time and the hash and size of the APK
-differ: for 3.5.0, all 80 files match.</p>
+differ. For a release before 4.1.2, use the recipe in <code>docs/release-process.md</code>
+of its tag: with it, all 80 files of 3.5.0 match.</p>
 <h2 id="sbom">SBOM</h2>
 <p><code>make sbom</code> emits SPDX 2.3 JSON at <code>build/sbom.spdx.json</code>. The CI release
 workflow generates the SBOM and attaches it to the GitHub Release
 alongside the APK:</p>
-<pre><code>make sbom APK=$(find build/sdk/bin -name 'uapi-*.apk' | head -1)
+<pre><code>make sbom ROOT=$(echo build/sdk/build_dir/target-*/uapi-&lt;version&gt;/.pkgdir/uapi) \
+  APK=$(find build/sdk/bin -name 'uapi-*.apk' | head -1)
 gh release upload v2.0.0 build/sbom.spdx.json --clobber
 </code></pre>
 <p>The SBOM lists every shipped file's sha256, every package dependency
@@ -433,7 +451,7 @@ first PR the check covered, nine PRs merged and none of them added an entry.</p>
 <li>[ ] For a major: the maintainers of the Terraform provider and uapi-mcp
   reviewed the migration guide and the spec of <code>next</code>, and what they reported
   is fixed.</li>
-<li>[ ] <code>VERSION</code> matches the target tag.</li>
+<li>[ ] <code>VERSION</code> and <code>PKG_VERSION</code> match the target tag.</li>
 <li>[ ] <code>build/openapi.json</code>'s <code>info.version</code> matches (<code>make openapi-check</code>).</li>
 <li>[ ] <code>scripts/changelog-missing.sh &lt;previous-tag&gt; &lt;line&gt;</code> prints nothing
   (<code>main</code> for 4.x, the maintenance line for one of its patches, <code>v3</code> for
@@ -517,8 +535,8 @@ architectural intent is that it should not be.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/release-process.md</code> at tag <code>v4.1.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/release-process.md">repository</a>, never here.
+      Rendered from <code>docs/release-process.md</code> at tag <code>v4.1.2</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.2/docs/release-process.md">repository</a>, never here.
     </p>
   </div>
 </footer>

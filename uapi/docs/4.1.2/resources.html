@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Curated resources - uapi 4.1.1 docs</title>
+<title>Curated resources - uapi 4.1.2 docs</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,7 +18,7 @@
       <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     </div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.1 / Curated resources</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.2 / Curated resources</p>
   </div>
 </header>
 
@@ -302,7 +302,7 @@ them out (<code>docs/raw.md</code>). Requires <code>rpcd-mod-iwinfo</code> at ru
 <tr>
 <td><code>dhcp/odhcpd</code> (singleton)</td>
 <td><code>config odhcpd</code></td>
-<td><code>maindhcp</code>, <code>leasefile</code>, <code>leasetrigger</code>, <code>loglevel</code>. odhcpd of OpenWrt main ignores <code>leasefile</code> and <code>leasetrigger</code> since 2026-12-05 (openwrt/openwrt 35e05433e3), and the upgrade deletes them from the section named <code>odhcpd</code>. <code>maindhcp</code> reads true only for <code>1</code> in the section named <code>odhcpd</code>, which both daemons take. dnsmasq.init stops serving DHCPv4 for any number above 0 in that section, and odhcpd takes <code>true</code> too. For any other value or no option, odhcpd of OpenWrt main takes false at each reload since 2026-12-05, and odhcpd of OpenWrt 25.12 keeps the value that it has. A write that sends <code>maindhcp</code> stores <code>1</code> or <code>0</code> even when the read already gives that value, so that both daemons agree, and null removes the option. LuCI shows a value other than <code>1</code> unchecked and removes the option when it saves the form.</td>
+<td><code>maindhcp</code>, <code>leasefile</code>, <code>leasetrigger</code>, <code>loglevel</code>. odhcpd of OpenWrt main ignores <code>leasefile</code> and <code>leasetrigger</code> since 2026-12-05 (openwrt/openwrt 35e05433e3), and the upgrade deletes them from the section named <code>odhcpd</code>. <code>maindhcp</code> reads true only for <code>1</code> in the section named <code>odhcpd</code>, which both daemons take. dnsmasq.init stops serving DHCPv4 for any number above 0 in that section, and odhcpd takes <code>true</code> too. For any other value or no option, odhcpd of OpenWrt main takes false at each reload since 2026-12-05, and odhcpd of OpenWrt 25.12 keeps the value that it has. A write that sends <code>maindhcp</code> stores <code>1</code> or <code>0</code> even when the read already gives that value, so that both daemons agree, and null removes the option. LuCI shows a value other than <code>1</code> unchecked and removes the option when it saves the form. uapi reads and writes the first <code>config odhcpd</code> section, as LuCI's first form does. unbound of OpenWrt 25.12 reads it too, and dnsmasq.init reads it when it is named <code>odhcpd</code>, as in the stock config. odhcpd and its init script read each section in order, and a value of a later section that odhcpd can convert overrides the first one. The validation sweep (<code>GET /uapi/diagnostics?validate=1</code>) lists each field that a later section sets with a value that odhcpd can convert, and the spec of the GET and the PATCH says so. <code>leasefile</code> and <code>leasetrigger</code> matter only on OpenWrt 25.12, and the error says so.</td>
 </tr>
 <tr>
 <td><code>dhcp/leases</code> (read-only collection)</td>
@@ -354,6 +354,8 @@ on a mount that hangs, or that another <code>SIGKILL</code> stops, is killed and
 nothing: the write keeps its commit and answers 2xx with <code>X-Reload-Status:
 unverified</code>. A target that takes longer than 10 s to parse its config, such as a
 slow router with large adblock lists, answers <code>unverified</code> on every dhcp write.
+While dnsmasq.init probes a device for another DHCP server, the write waits up
+to 6 s before the check, and answers <code>unverified</code> when the probe has not ended.
 <code>--test</code> only parses: a config that dnsmasq parses but cannot start with, such
 as one whose port another daemon holds, still answers 2xx. No write waits for
 the daemon to start, and each pays one parse of the whole config per instance,
@@ -665,8 +667,8 @@ composition rules, and stability caveat.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/resources.md</code> at tag <code>v4.1.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/resources.md">repository</a>, never here.
+      Rendered from <code>docs/resources.md</code> at tag <code>v4.1.2</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.2/docs/resources.md">repository</a>, never here.
     </p>
   </div>
 </footer>

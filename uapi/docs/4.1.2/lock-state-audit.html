@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lock and resource-state audit - uapi 4.1.1 docs</title>
+<title>Lock and resource-state audit - uapi 4.1.2 docs</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,7 +18,7 @@
       <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     </div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.1 / Lock and resource-state audit</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.2 / Lock and resource-state audit</p>
   </div>
 </header>
 
@@ -69,7 +69,7 @@ site is in no row of the table below, when a site is in two rows, when a row
 holds no site, or when a "covers all N sites" count in this file or in
 <code>CLAUDE.md</code> is not the number of lines the command prints.</p>
 <h2 id="summary">Summary</h2>
-<p><strong>This audit covers all 62 sites that the command finds.</strong> It used to cover 16
+<p><strong>This audit covers all 64 sites that the command finds.</strong> It used to cover 16
 of the 36 lines that the earlier command found, and nine modules were absent
 from it: <code>error_ring</code>, <code>idempotency</code>, <code>metrics</code>, <code>mgmt</code>, <code>ratelimit</code>,
 <code>token_store</code>, <code>dhcp.leases</code>, <code>dhcp.leases6</code> (since merged into
@@ -162,49 +162,55 @@ request that uhttpd kills can stop between its commit and its reload.</p>
 </tr>
 <tr>
 <td><code>src/lib/transaction.uc</code></td>
-<td>447-453</td>
+<td>275-301</td>
+<td>lock fd on <code>/var/lock/procd_dnsmasq.lock</code>, the procd lock of dnsmasq.init, in <code>dhcp_probe_wait()</code></td>
+<td>Each poll opens the file, tries <code>LOCK_SH</code> with <code>LOCK_NB</code>, reads the markers of the DHCP probes, and closes the fd before it returns, so uapi never holds the lock across a sleep. A failed open reads the markers without the lock. A refused lock means that an init script of dnsmasq runs, and counts as a probe that has not ended. An init script that starts during a poll blocks in <code>flock</code> until the close. The mode is <code>w+e</code>, so no child gets a copy. A killed probe leaves its marker, which does not count once its pid no longer runs or it is more than 30 s old. The polls end after 6 s, counted once for the write and its restore.</td>
+</tr>
+<tr>
+<td><code>src/lib/transaction.uc</code></td>
+<td>489-495</td>
 <td>lock fd, <code>_lock_one()</code></td>
 <td>A failed open returns <code>{ unavailable }</code> and holds nothing. A refused <code>LOCK_NB</code> closes the fd and returns null. Otherwise the fd goes to the caller, who releases it with <code>_release_one()</code>, which closes it. The mode is <code>w+e</code>, and <code>e</code> sets <code>O_CLOEXEC</code>, so no child started under the lock gets a copy of the descriptor. An flock belongs to the open file description, so the close, or the exit of a killed request, is then what releases it. The test "a request killed under its locks" in <code>tests/unit/transaction_test.uc</code> proves the exit: a ucode process takes the global and package locks of <code>multi_transaction()</code>, starts a <code>sleep</code> inside <code>fn</code> and is killed there with <code>SIGKILL</code>, and the test then takes both locks while the <code>sleep</code> still runs. Without <code>e</code> the <code>sleep</code> holds them.</td>
 </tr>
 <tr>
 <td><code>src/lib/transaction.uc</code></td>
-<td>461-463</td>
+<td>503-505</td>
 <td>global EX, <code>default_acquire()</code></td>
 <td>Returns the <code>_lock_one()</code> result unchanged. <code>default_release()</code> releases it with <code>_release_one()</code>.</td>
 </tr>
 <tr>
 <td><code>src/lib/transaction.uc</code></td>
-<td>480-497</td>
+<td>522-539</td>
 <td>global SH and per-package EX, <code>default_acquire_pkg()</code></td>
 <td>Takes the global SH, then the EX of the package and of each package in <code>also</code>, in sorted order. When one fails it releases the per-package locks it already holds and the global one, then returns the contention or the unavailable path. <code>default_release_pkg()</code> releases the per-package locks, then the global one.</td>
 </tr>
 <tr>
 <td><code>src/lib/transaction.uc</code></td>
-<td>508-514</td>
+<td>550-556</td>
 <td>global SH and per-package EX, <code>acquire_pkg_waiting()</code></td>
 <td>Calls <code>default_acquire_pkg()</code> every 100 ms until it gets the locks, the lock file cannot be opened, or <code>wait_ms</code> has passed, and returns its last result. A failed attempt holds nothing, as the row above shows, so only the last result can hold locks, and the caller releases them with <code>default_release_pkg()</code>.</td>
 </tr>
 <tr>
 <td><code>src/lib/transaction.uc</code></td>
-<td>536-562</td>
+<td>578-604</td>
 <td>global SH and per-package EX, <code>recover_service()</code></td>
 <td>Takes the locks through <code>default_acquire_pkg()</code>, for each package that <code>recover_targets()</code> names for the service, so a contention or an unavailable path returns before the try and holds nothing, as the row of <code>default_acquire_pkg()</code> shows. The try covers the <code>service list</code> reads and <code>recover()</code>: the stop, the wait and the start through <code>default_reload()</code>, whose children get no copy of the lock fds, since they close on exec. <code>default_release_pkg()</code> runs after the catch and before <code>die(errors.exception_text(caught))</code>. The action writes no uci and no journal record.</td>
 </tr>
 <tr>
 <td><code>src/lib/transaction.uc</code></td>
-<td>705-769</td>
+<td>747-811</td>
 <td>lock taken by <code>transaction()</code></td>
 <td>The pre-flight checks run before the lock, so their early returns hold nothing. <code>installed()</code> stats the init scripts of the <code>reload_if_running</code> daemons there too, so an <code>apk add</code> or <code>apk del</code> of one of them outside uapi between that stat and the reload races as it did before the procd check moved under the lock. Each contention or unavailable result returns before the try. Inside the try run the <code>service list</code> of each <code>reload_if_running</code> daemon, which catches its ubus errors, the unload, <code>fn</code>, the revert or the snapshot and the commit, the reload, the stay-up watch, the <code>dnsmasq --test</code> check, the dnsmasq respawn check, the kernel apply and the restore. A commit that wrote nothing skips the reload, the watch and the apply, and a commit whose replay no longer applies returns a conflict before them. A commit that fails drops the copy of the package that the cursor holds, so nothing after it reads the writes that the file does not hold. <code>release(lock)</code> runs after the catch and before <code>die(errors.exception_text(caught))</code>. A throw after the commit would skip the restore, but nothing on that path throws today: the watch, the respawn check and the kernel apply catch their ubus errors, <code>default_reload()</code> and <code>run_bounded()</code> catch the exception that <code>system()</code> raises when fork fails, the reload of a token mint or revoke, which reaps the token state in tmpfs, catches its own, <code>_finalize_after_reload()</code> catches the restore's, and <code>cmd_output.append()</code>, which marks the output of a failed reload after the commit, drops that output when it cannot read the random id of its mark.</td>
 </tr>
 <tr>
 <td><code>src/lib/transaction.uc</code></td>
-<td>788-940</td>
+<td>830-982</td>
 <td>global SH and per-package EX, <code>multi_transaction()</code></td>
 <td>Validation and the missing-config check return before any lock. The per-package EX are taken in sorted order, the stay-up daemons included, and each failure releases what is held before it returns. The try covers the <code>service list</code> of each <code>reload_if_running</code> daemon, the unloads, <code>fn</code>, the revert or the snapshot and the commit of each package, the apply and the restore. The restore reverts each package that the batch did not commit before it writes back the ones that it did, so that the cursor holds no write that uci did not store. After a failed commit it runs no reload and no reconcile, because neither the reload nor the kernel apply ran yet. The release loop runs after the catch and before <code>die(errors.exception_text(caught))</code>.</td>
 </tr>
 <tr>
 <td><code>src/lib/transaction.uc</code></td>
-<td>944-962</td>
+<td>986-1004</td>
 <td>global EX, <code>with_lock()</code></td>
 <td>A contention or unavailable result returns before the try. <code>release(lock)</code> runs after the catch and before <code>die(errors.exception_text(caught))</code>.</td>
 </tr>
@@ -448,6 +454,10 @@ under it:</p>
   EX locks, for up to 10 s each. The parse grows with the config: a <code>conf-dir</code>
   with 500k <code>address=/x/</code> lines, as adblock writes, took 0.5 to 0.6 s and 34 to
   42 MB of RSS on two x86 machines. Every non-uci write answers 423 meanwhile.</li>
+<li><strong>The dnsmasq check waits for the DHCP probes under the lock.</strong>
+  <code>dhcp_probe_wait()</code> polls the markers of dnsmasq.init every 100 ms, for up to
+  6 s in the write and its restore together, still holding the global SH and the
+  EX locks. Every non-uci write answers 423 meanwhile.</li>
 <li><strong>The dnsmasq respawn check sleeps, stops and starts under the lock.</strong> After
   every reload of <code>dnsmasq</code>, <code>dnsmasq_respawn_check()</code> sleeps 1 s and then
   reads <code>service list</code>, still holding the global SH and the EX locks, and the
@@ -643,8 +653,8 @@ is enough and where it is not.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/lock-state-audit.md</code> at tag <code>v4.1.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/lock-state-audit.md">repository</a>, never here.
+      Rendered from <code>docs/lock-state-audit.md</code> at tag <code>v4.1.2</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.2/docs/lock-state-audit.md">repository</a>, never here.
     </p>
   </div>
 </footer>

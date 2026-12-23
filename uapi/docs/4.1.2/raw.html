@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>`/api/v4/raw/&lt;package&gt;/&lt;id&gt;`: generic uci passthrough - uapi 4.1.1 docs</title>
+<title>`/api/v4/raw/&lt;package&gt;/&lt;id&gt;`: generic uci passthrough - uapi 4.1.2 docs</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,7 +18,7 @@
       <div class="brand"><a href="/uapi/" style="color:inherit;border:none;">uapi</a></div>
     </div>
     <p class="crumb"><a href="/">openwrt-iac</a> / <a href="/uapi/">uapi</a> /
-       <a href="/uapi/docs/">docs</a> / 4.1.1 / `/api/v4/raw/&lt;package&gt;/&lt;id&gt;`: generic uci passthrough</p>
+       <a href="/uapi/docs/">docs</a> / 4.1.2 / `/api/v4/raw/&lt;package&gt;/&lt;id&gt;`: generic uci passthrough</p>
   </div>
 </header>
 
@@ -107,18 +107,19 @@ because it writes nothing and so reloads nothing. A write to <code>dhcp</code> w
 runs none of dnsmasq, odhcpd and unbound answers the same, with a <code>reload_note</code>
 that says so. A <code>dhcp</code> write whose <code>dnsmasq --test</code> check did not finish within
 10 s answers <code>reloaded: true</code> and a <code>reload_note</code> that says so, and keeps its
-commit. So does a write whose reload was still running when uapi stopped waiting
-for it, 20 s after the first reload of the request started: the <code>reload_note</code>
-names that reload and the ones that follow it. So does a write when procd
-restarted unbound, and unbound did not run again in the 2 s of the watch. A
-write after which procd still does not start dnsmasq, once uapi stopped and
-started it, keeps its commit and answers a <code>reload_note</code> that names what stays
-down, see <code>docs/operations.md</code>.
-Since 3.3.0 a <code>PUT</code> or <code>PATCH</code> skips each option that uci already holds as sent,
-a boolean as <code>1</code> or <code>0</code> and a number as its text, so a <code>PUT</code> of the read commits
-nothing and answers the same way. Such a write still answers <code>409 conflict</code> when
-another writer deleted the section during the request. A list sent for an option
-that uci holds as a single value, or the reverse, is a change.</p>
+commit. So does a <code>dhcp</code> write when dnsmasq.init was still probing for other
+DHCP servers after 6 s. So does a write whose reload was still running when uapi
+stopped waiting for it, 20 s after the first reload of the request started: the
+<code>reload_note</code> names that reload and the ones that follow it. So does a write
+when procd restarted unbound, and unbound did not run again in the 2 s of the
+watch. A write after which procd still does not start dnsmasq, once uapi stopped
+and started it, keeps its commit and answers a <code>reload_note</code> that names what
+stays down, see <code>docs/operations.md</code>. Since 3.3.0 a <code>PUT</code> or <code>PATCH</code> skips each
+option that uci already holds as sent, a boolean as <code>1</code> or <code>0</code> and a number as
+its text, so a <code>PUT</code> of the read commits nothing and answers the same way. Such
+a write still answers <code>409 conflict</code> when another writer deleted the section
+during the request. A list sent for an option that uci holds as a single value,
+or the reverse, is a change.</p>
 <p>A package needs its file under <code>/etc/config/</code> before a write, as with <code>uci</code>
 itself. Without one, a <code>POST</code> answers <code>503 config_missing</code> and creates nothing,
 and a <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code> answers <code>404</code>, because no section can exist. An
@@ -245,8 +246,8 @@ the scopes that grant root.</p>
 <footer>
   <div class="container">
     <p class="micro">
-      Rendered from <code>docs/raw.md</code> at tag <code>v4.1.1</code>. Edits go to the
-      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.1/docs/raw.md">repository</a>, never here.
+      Rendered from <code>docs/raw.md</code> at tag <code>v4.1.2</code>. Edits go to the
+      <a href="https://github.com/openwrt-iac/uapi/blob/v4.1.2/docs/raw.md">repository</a>, never here.
     </p>
   </div>
 </footer>
